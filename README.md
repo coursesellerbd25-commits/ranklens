@@ -25,7 +25,7 @@ Local businesses lose calls and visits when their Google Maps listing is incompl
 - Printable report / Save as PDF
 - Plans with enforced limits (audits per month, number of locations)
 - Email/password sign-up with email confirmation, password reset, optional Google sign-in
-- Admin area: overview, users (plan + admin role), contact inbox, 30-day charts
+- Floating RankLens AI assistant for local SEO, product guidance, and website audit questions (requires the server-side Lovable AI Gateway key)\n- Admin area: overview, users (plan + admin role), contact inbox, 30-day charts
 - Public marketing site, live sample report, 6 guides + content roadmap, FAQ, buyer page (`/business`)
 - SEO: per-page metadata, Open Graph/Twitter, structured data, sitemap, robots.txt
 - Light and dark design tokens, responsive/mobile-first layouts, loading/empty/error states, toasts
@@ -132,10 +132,11 @@ Fill in values (next section), apply the database migration, then run `bun run d
 | `SUPABASE_URL` | server | yes | same as above |
 | `SUPABASE_PUBLISHABLE_KEY` | server | yes | same as above |
 | `SUPABASE_SERVICE_ROLE_KEY` | **server secret** | yes | Supabase → API keys → secret/service_role. Never expose |
+| `LOVABLE_API_KEY` | **server secret** | for the AI chatbot | Lovable Cloud project secret / AI Gateway. Never expose or prefix with `VITE_` |
 | `BILLING_MODE` | server | no | `sandbox` (default, users may switch plans) or `live` (self-serve switching disabled) |
 | `PUBLIC_SITE_URL` | server | recommended in prod | Your canonical origin, e.g. `https://RankLens.com` |
 
-**Development vs production:** use a separate Supabase project (or branch) for development. In production set `BILLING_MODE=live` once a payment provider is connected, and set `PUBLIC_SITE_URL`. `VITE_*` values are bundled into browser code and must never contain secrets. On Lovable Cloud these values are injected automatically.
+**AI chatbot:** the floating RankLens AI assistant uses the Lovable AI Gateway from a server function. Make `LOVABLE_API_KEY` available in the server environment. If the secret is missing, the chat UI remains visible but explains that the assistant is not configured. Never put this key in browser code or a `VITE_*` variable.\n\n**Development vs production:** use a separate Supabase project (or branch) for development. In production set `BILLING_MODE=live` once a payment provider is connected, and set `PUBLIC_SITE_URL`. `VITE_*` values are bundled into browser code and must never contain secrets. On Lovable Cloud these values are injected automatically.
 
 ## 13. Database setup
 1. **Create** a Supabase project (choose a region near your users).
