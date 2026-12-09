@@ -12,7 +12,6 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
-import { RankLensChatbot } from "@/components/site/RankLensChatbot";
 import { supabase } from "@/integrations/supabase/client";
 
 function NotFoundComponent() {
@@ -162,7 +161,6 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       <Toaster richColors position="top-center" />
-      <RankLensChatbot />
     </QueryClientProvider>
   );
 }
