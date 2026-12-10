@@ -45,7 +45,7 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
-  
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
@@ -82,19 +82,19 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "RankLens — Google Business Profile audits for local businesses" },
+      { title: "LocalRankLens — Google Business Profile audits for local businesses" },
       {
         name: "description",
         content:
           "Score any Google Business Profile against 26 local ranking checks and get a prioritised action list you can work through in an afternoon.",
       },
-      { property: "og:site_name", content: "RankLens" },
+      { property: "og:site_name", content: "LocalRankLens" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/RankLens.png", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
@@ -108,7 +108,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         children: JSON.stringify({
           "@context": "https://schema.org",
           "@type": "SoftwareApplication",
-          name: "RankLens",
+          name: "LocalRankLens",
           applicationCategory: "BusinessApplication",
           operatingSystem: "Web",
           description:
