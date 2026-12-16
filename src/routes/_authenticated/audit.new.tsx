@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -9,8 +9,7 @@ import { AuditForm } from "@/components/audit/AuditForm";
 import { VerifiedBusinessPicker, useVerifications } from "@/components/verification/VerifiedBusinessPicker";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { createAudit, getUsage } from "@/lib/api/audits.functions";
+import { createAudit } from "@/lib/api/audits.functions";
 import { listLocations } from "@/lib/api/locations.functions";
 
 export const Route = createFileRoute("/_authenticated/audit/new")({
@@ -30,7 +29,6 @@ function NewAuditPage() {
   useEffect(() => {
     if (!verificationId && verifications.data?.[0]) setVerificationId(verifications.data[0].id);
   }, [verificationId, verifications.data]);
-  const usage = useQuery({ queryKey: ["usage"], queryFn: () => getUsage() });
   const locations = useQuery({ queryKey: ["locations"], queryFn: () => listLocations() });
 
   const mutation = useMutation({
@@ -38,7 +36,6 @@ function NewAuditPage() {
       createAudit({ data: { ...(values as object), verificationId } as never }),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["audits"] });
-      queryClient.invalidateQueries({ queryKey: ["usage"] });
       toast.success(`Audit complete — score ${result.score} (grade ${result.grade})`);
       navigate({ to: "/audits/$auditId", params: { auditId: result.auditId } });
     },
@@ -47,8 +44,6 @@ function NewAuditPage() {
     },
   });
 
-  const quotaReached =
-    usage.data && usage.data.limit !== null && usage.data.used >= usage.data.limit;
 
   return (
     <AppShell
@@ -56,28 +51,6 @@ function NewAuditPage() {
       description="Choose a verified business, then record what you can see on its Google Business Profile — we score it against 26 ranking checks."
     >
       <div className="mx-auto max-w-4xl space-y-6">
-        {usage.isLoading ? (
-          <Skeleton className="h-16 rounded-xl" />
-        ) : quotaReached ? (
-          <Alert variant="destructive">
-            <AlertTitle>You've used this month's audits</AlertTitle>
-            <AlertDescription className="flex flex-wrap items-center gap-3">
-              <span>
-                Your {usage.data?.plan} plan includes {usage.data?.limit} audits per month. Your
-                quota resets on the 1st.
-              </span>
-              <Button asChild size="sm" variant="outline">
-                <Link to="/billing">See plans</Link>
-              </Button>
-            </AlertDescription>
-          </Alert>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            {usage.data?.limit === null
-              ? "Unlimited audits on your plan."
-              : `${usage.data?.remaining ?? 0} of ${usage.data?.limit} audits left this month.`}
-          </p>
-        )}
 
         <VerifiedBusinessPicker value={verificationId} onChange={setVerificationId} />
 
@@ -96,10 +69,6 @@ function NewAuditPage() {
           submitting={mutation.isPending}
           submitLabel={mutation.isPending ? "Scoring…" : "Run audit"}
           onSubmit={async (values) => {
-            if (quotaReached) {
-              toast.error("You've reached this month's audit limit.");
-              return;
-            }
             if (!verificationId) {
               toast.error("Verify the business with at least one official link first.");
               return;

@@ -45,12 +45,8 @@ const PRODUCT_FEATURES = [
     body: "Any report prints to a clean PDF from the browser — handy for proposals and monthly client updates.",
   },
   {
-    title: "Usage limits per plan",
-    body: "Monthly audit quotas and saved-location limits are enforced server-side, ready to attach to a payment provider.",
-  },
-  {
     title: "Admin area",
-    body: "User management, plan changes, role control, contact messages and signup/audit trends for the site owner.",
+    body: "User management, role control, contact messages and signup/audit trends for the site owner.",
   },
 ];
 

@@ -373,45 +373,6 @@ export type Database = {
         }
         Relationships: []
       }
-      plans: {
-        Row: {
-          audits_per_month: number | null
-          description: string
-          features: Json
-          key: Database["public"]["Enums"]["plan_key"]
-          location_limit: number | null
-          name: string
-          price_monthly_cents: number
-          price_yearly_cents: number
-          sort_order: number
-          white_label: boolean
-        }
-        Insert: {
-          audits_per_month?: number | null
-          description: string
-          features?: Json
-          key: Database["public"]["Enums"]["plan_key"]
-          location_limit?: number | null
-          name: string
-          price_monthly_cents: number
-          price_yearly_cents: number
-          sort_order?: number
-          white_label?: boolean
-        }
-        Update: {
-          audits_per_month?: number | null
-          description?: string
-          features?: Json
-          key?: Database["public"]["Enums"]["plan_key"]
-          location_limit?: number | null
-          name?: string
-          price_monthly_cents?: number
-          price_yearly_cents?: number
-          sort_order?: number
-          white_label?: boolean
-        }
-        Relationships: []
-      }
       profiles: {
         Row: {
           company_name: string | null
@@ -420,7 +381,6 @@ export type Database = {
           full_name: string | null
           id: string
           is_demo: boolean
-          plan: Database["public"]["Enums"]["plan_key"]
           updated_at: string
         }
         Insert: {
@@ -430,7 +390,6 @@ export type Database = {
           full_name?: string | null
           id: string
           is_demo?: boolean
-          plan?: Database["public"]["Enums"]["plan_key"]
           updated_at?: string
         }
         Update: {
@@ -440,7 +399,6 @@ export type Database = {
           full_name?: string | null
           id?: string
           is_demo?: boolean
-          plan?: Database["public"]["Enums"]["plan_key"]
           updated_at?: string
         }
         Relationships: []
@@ -622,7 +580,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      audits_used_this_month: { Args: { _user_id: string }; Returns: number }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -635,7 +592,6 @@ export type Database = {
       app_role: "admin" | "user"
       check_status: "pass" | "warn" | "fail"
       message_status: "new" | "read" | "archived"
-      plan_key: "free" | "pro" | "agency"
       verification_confidence: "high" | "medium" | "low"
       website_audit_status: "complete" | "failed"
     }
@@ -768,7 +724,6 @@ export const Constants = {
       app_role: ["admin", "user"],
       check_status: ["pass", "warn", "fail"],
       message_status: ["new", "read", "archived"],
-      plan_key: ["free", "pro", "agency"],
       verification_confidence: ["high", "medium", "low"],
       website_audit_status: ["complete", "failed"],
     },

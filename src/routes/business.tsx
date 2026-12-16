@@ -11,7 +11,7 @@ export const Route = createFileRoute("/business")({
       {
         name: "description",
         content:
-          "What RankLens is, who it serves, how it makes money, the stack it runs on, what operating it involves, and where an owner could grow it.",
+          "What RankLens is, who it serves, the stack it runs on, what operating it involves, and where an owner could grow it.",
       },
       { property: "og:title", content: "Business overview — RankLens" },
       {
@@ -60,25 +60,21 @@ function BusinessPage() {
           <li>Owner-operators of local businesses checking their own profile before they hire anyone.</li>
         </ul>
 
-        <h2>How it makes money</h2>
+        <h2>Current business model</h2>
         <p>
-          Freemium subscription. The free plan allows three audits a month and one saved location,
-          which is enough to prove value on a single business. Paid plans raise audit quotas, saved
-          locations and add white-label reporting for agency use. Plan limits are enforced
-          server-side today; connecting a payment provider is a configuration step, documented in
-          OWNER_GUIDE.md, and the owner connects their own account.
+          RankLens is currently available without subscription tiers or paid account plans. Users
+          can create audits, save reports and manage multiple business locations with an account.
         </p>
         <p>
-          Secondary options an owner could add without redesigning anything: one-off paid audits for
-          non-subscribers, affiliate links on the guide content, and a done-for-you audit service
-          priced above the subscription.
+          Future business options could include one-off paid audits, affiliate links on guide
+          content, or a done-for-you audit service.
         </p>
 
         <h2>Technology</h2>
         <ul>
           <li>React 19 with TanStack Start (server-side rendering, file-based routing, typed server functions), TypeScript throughout.</li>
           <li>Tailwind CSS 4 with a tokenised design system, shadcn/ui components.</li>
-          <li>PostgreSQL with row-level security, email/password and Google authentication, managed through Lovable Cloud (Supabase under the hood).</li>
+          <li>PostgreSQL with row-level security, email/password authentication, managed through Lovable Cloud (Supabase under the hood).</li>
           <li>Scoring logic is plain TypeScript with no third-party API dependency, so there is no per-audit cost and nothing to break when an external API changes.</li>
         </ul>
 
@@ -104,7 +100,7 @@ function BusinessPage() {
           <li><strong>Product features:</strong> competitor side-by-side scoring, scheduled re-audits with email reminders, CSV export, team seats.</li>
           <li><strong>New segments:</strong> multi-location franchises and marketing departments need the same audit at greater volume.</li>
           <li><strong>Partnerships:</strong> web design studios and local marketing consultants who want a white-label audit to hand clients.</li>
-          <li><strong>Paid acquisition:</strong> the audience is searchable and narrow, so small, testable budgets are possible once pricing is validated.</li>
+          <li><strong>Audience growth:</strong> the audience is searchable and narrow, so focused content and outreach can reach potential users.</li>
           <li><strong>Affiliates:</strong> review-request tools, citation services and booking platforms are natural, relevant recommendations.</li>
           <li><strong>International:</strong> the checks are not country-specific; the interface and content can be translated.</li>
         </ul>

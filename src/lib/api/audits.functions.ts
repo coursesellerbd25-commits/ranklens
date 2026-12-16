@@ -6,7 +6,6 @@ import { auditInputSchema } from "@/lib/audit/schema";
 import { runAudit } from "@/lib/audit/engine";
 import type { AuditInput } from "@/lib/audit/types";
 import type { Database, Json } from "@/integrations/supabase/types";
-import { PLAN_AUDIT_LIMITS } from "./plan-limits";
 import { verifiedBusinessFor } from "./verified-business";
 
 export type AuditRow = Database["public"]["Tables"]["audits"]["Row"];
@@ -17,38 +16,6 @@ const createPayload = auditInputSchema
   .extend({
     locationId: z.string().uuid().optional().nullable(),
     verificationId: z.string().uuid(),
-  });
-
-/** Audits used this calendar month across BOTH audit types (profile + website). */
-async function auditsUsedThisMonth(supabase: NonNullable<unknown>, userId: string): Promise<number> {
-  const client = supabase as import("@supabase/supabase-js").SupabaseClient;
-  const monthStart = new Date(new Date().setDate(1)).toISOString().slice(0, 10);
-  const [{ count }, { count: webCount }] = await Promise.all([
-    client.from("audits").select("id", { count: "exact", head: true }).eq("user_id", userId).gte("created_at", monthStart),
-    client
-      .from("website_audits")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", userId)
-      .gte("created_at", monthStart),
-  ]);
-  return (count ?? 0) + (webCount ?? 0);
-}
-
-/** Monthly quota for the signed-in user, derived from their plan. */
-export const getUsage = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const { supabase, userId } = context;
-
-    const [{ data: profile }, used] = await Promise.all([
-      supabase.from("profiles").select("plan").eq("id", userId).maybeSingle(),
-      auditsUsedThisMonth(supabase, userId),
-    ]);
-
-    const plan = profile?.plan ?? "free";
-    const limit = PLAN_AUDIT_LIMITS[plan] ?? null;
-
-    return { plan, limit, used, remaining: limit === null ? null : Math.max(0, limit - used) };
   });
 
 /** Runs the scoring engine server-side and persists the report with findings. */
@@ -67,23 +34,6 @@ export const createAudit = createServerFn({ method: "POST" })
       );
     }
 
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("plan")
-      .eq("id", userId)
-      .maybeSingle();
-
-    const plan = profile?.plan ?? "free";
-    const limit = PLAN_AUDIT_LIMITS[plan] ?? null;
-
-    if (limit !== null) {
-      const used = await auditsUsedThisMonth(supabase, userId);
-      if (used >= limit) {
-        throw new Error(
-          `Monthly audit limit reached for the ${plan} plan (${limit} audits, profile and website audits combined). Upgrade to run more this month.`,
-        );
-      }
-    }
 
     const input = {
       ...rest,

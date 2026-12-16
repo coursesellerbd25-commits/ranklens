@@ -6,11 +6,6 @@ import type { Database } from "@/integrations/supabase/types";
 
 export type LocationRow = Database["public"]["Tables"]["locations"]["Row"];
 
-const PLAN_LOCATION_LIMITS: Record<string, number | null> = {
-  free: 1,
-  pro: 10,
-  agency: null,
-};
 
 export const locationSchema = z.object({
   businessName: z.string().trim().min(2, "Business name is required").max(120),
@@ -41,24 +36,6 @@ export const createLocation = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
 
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("plan")
-      .eq("id", userId)
-      .maybeSingle();
-    const limit = PLAN_LOCATION_LIMITS[profile?.plan ?? "free"] ?? null;
-
-    if (limit !== null) {
-      const { count } = await supabase
-        .from("locations")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", userId);
-      if ((count ?? 0) >= limit) {
-        throw new Error(
-          `Your plan includes ${limit} saved ${limit === 1 ? "location" : "locations"}. Upgrade to save more.`,
-        );
-      }
-    }
 
     const { data: row, error } = await supabase
       .from("locations")

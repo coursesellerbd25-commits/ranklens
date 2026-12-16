@@ -48,42 +48,6 @@ export const updateMyProfile = createServerFn({ method: "POST" })
   });
 
 /**
- * Development/self-serve plan switch. In production a payment provider webhook
- * owns this column — see docs/OWNER_GUIDE.md. Guarded so it can be turned off
- * with one environment variable once real billing is connected.
- */
-export const changeMyPlan = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
-    z.object({ plan: z.enum(["free", "pro", "agency"]) }).parse(input),
-  )
-  .handler(async ({ data, context }) => {
-    if (process.env["BILLING_MODE"] === "live") {
-      throw new Error(
-        "Billing is in live mode: plans are set by the payment provider, not from the app.",
-      );
-    }
-
-    // Users cannot change their own plan column directly (database trigger);
-    // the sandbox switch goes through the server with elevated access.
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin
-      .from("profiles")
-      .update({ plan: data.plan })
-      .eq("id", context.userId);
-
-    if (error) throw new Error(error.message);
-
-    await context.supabase.from("activity_events").insert({
-      user_id: context.userId,
-      event_type: "plan_changed",
-      metadata: { plan: data.plan, mode: "sandbox" },
-    });
-
-    return { ok: true, plan: data.plan };
-  });
-
-/**
  * One-time bootstrap: the first signed-in user can grant themselves the admin
  * role. Once any admin exists this is refused, so it cannot be used to escalate.
  */

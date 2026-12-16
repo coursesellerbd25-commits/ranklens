@@ -34,7 +34,6 @@ use the editor.
 - Website audit network access goes only through `src/lib/site-audit/fetcher.server.ts` (`guardedFetch`), which re-validates scheme, host and DNS on every redirect hop — keeps the analyzer SSRF-safe.
 - A check that cannot run returns `not_tested` and is excluded from scoring; a `warn` never earns a check's full weight — scores must never be fabricated or inflated.
 - PageSpeed Insights is called only server-side with `PAGESPEED_API_KEY`; without the key performance checks are `not_tested` with a configuration message — keyless calls are rate-limited and unreliable.
-- `profiles.plan` cannot be changed by the signed-in user (database trigger); plan changes go through server functions using the admin client — prevents self-upgrades.
 - Parent route files must render `<Outlet />`; list pages that have detail children use `*.index.tsx` — otherwise detail URLs render the list.
 - Engine and fetcher rules are covered by vitest tests in `src/lib/site-audit/*.test.ts`; run `bunx vitest run` after changing scoring or URL rules.
 - Schema history lives in drizzle/migrations (0000-0002 carried over from the original project); add changes as new migrations, never edit or reset old ones — preserves the original data model for imports.

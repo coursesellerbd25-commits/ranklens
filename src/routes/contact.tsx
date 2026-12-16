@@ -20,7 +20,7 @@ export const Route = createFileRoute("/contact")({
       {
         name: "description",
         content:
-          "Questions about audits, plans or reselling reports? Send a message and the site owner will reply by email.",
+          "Questions about audits or reselling reports? Send a message and the site owner will reply by email.",
       },
       { property: "og:title", content: "Contact — RankLens" },
       { property: "og:description", content: "Send a question to the site owner." },

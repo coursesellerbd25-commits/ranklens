@@ -7,7 +7,6 @@ const GROUPS = [
     title: "Product",
     links: [
       { to: "/features", label: "Features" },
-      { to: "/pricing", label: "Pricing" },
       { to: "/sample-report", label: "Sample report" },
       { to: "/faq", label: "FAQ" },
     ],

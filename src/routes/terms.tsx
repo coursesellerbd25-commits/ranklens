@@ -10,10 +10,10 @@ export const Route = createFileRoute("/terms")({
       {
         name: "description",
         content:
-          "The terms covering accounts, acceptable use, plan limits, no ranking guarantees, liability and termination. Template to be reviewed before commercial use.",
+          "The terms covering accounts, acceptable use, no ranking guarantees, liability and termination. Template to be reviewed before commercial use.",
       },
       { property: "og:title", content: "Terms of Service — RankLens" },
-      { property: "og:description", content: "Accounts, acceptable use, limits and liability." },
+      { property: "og:description", content: "Accounts, acceptable use and liability." },
       { property: "og:url", content: "/terms" },
     ],
     links: [{ rel: "canonical", href: "/terms" }],
@@ -55,48 +55,40 @@ function TermsPage() {
           <li>Don't upload unlawful content or anyone else's personal data you have no right to use.</li>
         </ul>
 
-        <h2>4. Plans and limits</h2>
-        <p>
-          Each plan includes a monthly audit quota and a saved-location limit, enforced by the
-          service. Quotas reset at the start of each calendar month and are not carried over. Where
-          paid plans are available, they are billed in advance through the connected payment provider
-          and can be cancelled at any time, effective at the end of the paid period unless local law
-          requires otherwise.
-        </p>
 
-        <h2>5. No ranking guarantee</h2>
+        <h2>4. No ranking guarantee</h2>
         <p>
           The audit scores factors under your control on a business profile. Search ranking depends on
           factors nobody controls, including searcher proximity and competition. Nothing in the
           service is a guarantee of rankings, traffic or revenue.
         </p>
 
-        <h2>6. Your content</h2>
+        <h2>5. Your content</h2>
         <p>
           You keep ownership of the data you enter and the reports it produces. You grant us only the
           licence needed to host and display that data back to you.
         </p>
 
-        <h2>7. Availability</h2>
+        <h2>6. Availability</h2>
         <p>
           The service is provided “as is”. We aim for high availability but do not promise
           uninterrupted service, and we may change features over time.
         </p>
 
-        <h2>8. Liability</h2>
+        <h2>7. Liability</h2>
         <p>
           To the extent permitted by law, our total liability is limited to the amount you paid in the
           twelve months before the claim, and we are not liable for indirect or consequential losses
           including lost profits.
         </p>
 
-        <h2>9. Termination</h2>
+        <h2>8. Termination</h2>
         <p>
           You can stop using the service and delete your data at any time. We may suspend accounts
           that breach these terms.
         </p>
 
-        <h2>10. Changes</h2>
+        <h2>9. Changes</h2>
         <p>
           We may update these terms; material changes will be communicated to registered users by
           email or in-app notice.

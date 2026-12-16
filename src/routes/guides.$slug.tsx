@@ -96,7 +96,7 @@ function GuidePage() {
         <h2>Score this profile</h2>
         <p>
           A RankLens audit turns everything above into a 0–100 score with the fixes ranked by
-          impact. The free plan covers three audits a month.
+          impact. You can save your audit reports and return to them at any time.
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
           <Button asChild>

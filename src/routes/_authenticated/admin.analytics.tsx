@@ -53,7 +53,7 @@ function AdminAnalyticsPage() {
           <CardTitle className="text-base">What to track before listing</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm text-muted-foreground">
-          <p>Registrations per week, share of new users who run a first audit, users active in the last 30 days, repeat audits per location, and — once billing is live — paid conversions and churn from the payment provider.</p>
+          <p>Registrations per week, share of new users who run a first audit, users active in the last 30 days, and repeat audits per location.</p>
           <p>Traffic, top landing pages and referrers come from the hosting platform's analytics, which keeps visitor tracking out of this app.</p>
         </CardContent>
       </Card>

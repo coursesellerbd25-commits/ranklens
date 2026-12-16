@@ -21,7 +21,7 @@ export const getAdminOverview = createServerFn({ method: "GET" })
     monthStart.setUTCDate(1);
     monthStart.setUTCHours(0, 0, 0, 0);
 
-    const [users, audits, locations, newUsers, auditsThisMonth, messages, events, plansBreakdown] =
+    const [users, audits, locations, newUsers, auditsThisMonth, messages, events] =
       await Promise.all([
         supabaseAdmin.from("profiles").select("id", { count: "exact", head: true }),
         supabaseAdmin.from("audits").select("id", { count: "exact", head: true }),
@@ -43,13 +43,8 @@ export const getAdminOverview = createServerFn({ method: "GET" })
           .select("event_type, created_at")
           .gte("created_at", thirtyDaysAgo)
           .limit(1000),
-        supabaseAdmin.from("profiles").select("plan"),
       ]);
 
-    const planCounts = (plansBreakdown.data ?? []).reduce<Record<string, number>>((acc, row) => {
-      acc[row.plan] = (acc[row.plan] ?? 0) + 1;
-      return acc;
-    }, {});
 
     const featureUse = (events.data ?? []).reduce<Record<string, number>>((acc, row) => {
       acc[row.event_type] = (acc[row.event_type] ?? 0) + 1;
@@ -65,7 +60,6 @@ export const getAdminOverview = createServerFn({ method: "GET" })
     const activeUsers = new Set((activeRows ?? []).map((r) => r.user_id)).size;
 
     const totalUsers = users.count ?? 0;
-    const paidUsers = (planCounts["pro"] ?? 0) + (planCounts["agency"] ?? 0);
 
     return {
       totalUsers,
@@ -75,10 +69,7 @@ export const getAdminOverview = createServerFn({ method: "GET" })
       auditsThisMonth: auditsThisMonth.count ?? 0,
       totalLocations: locations.count ?? 0,
       unreadMessages: messages.count ?? 0,
-      planCounts,
       featureUse,
-      paidUsers,
-      freeToPaidRate: totalUsers === 0 ? 0 : Math.round((paidUsers / totalUsers) * 1000) / 10,
     };
   });
 
@@ -100,7 +91,7 @@ export const listUsers = createServerFn({ method: "GET" })
     const from = (data.page - 1) * data.pageSize;
     let query = supabaseAdmin
       .from("profiles")
-      .select("id, email, full_name, company_name, plan, created_at", { count: "exact" })
+      .select("id, email, full_name, company_name, created_at", { count: "exact" })
       .order("created_at", { ascending: false })
       .range(from, from + data.pageSize - 1);
 
@@ -134,25 +125,6 @@ export const listUsers = createServerFn({ method: "GET" })
         auditCount: auditsByUser[row.id] ?? 0,
       })),
     };
-  });
-
-export const setUserPlan = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
-    z
-      .object({ userId: z.string().uuid(), plan: z.enum(["free", "pro", "agency"]) })
-      .parse(input),
-  )
-  .handler(async ({ data, context }) => {
-    await assertAdmin(context.supabase, context.userId);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-
-    const { error } = await supabaseAdmin
-      .from("profiles")
-      .update({ plan: data.plan })
-      .eq("id", data.userId);
-    if (error) throw new Error(error.message);
-    return { ok: true };
   });
 
 export const setUserRole = createServerFn({ method: "POST" })

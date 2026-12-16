@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { getUsage, listAudits } from "@/lib/api/audits.functions";
+import { listAudits } from "@/lib/api/audits.functions";
 import { listWebsiteAudits } from "@/lib/api/website-audits.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
@@ -23,7 +23,6 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 function DashboardPage() {
   const audits = useQuery({ queryKey: ["audits"], queryFn: () => listAudits() });
   const websiteAudits = useQuery({ queryKey: ["website-audits"], queryFn: () => listWebsiteAudits() });
-  const usage = useQuery({ queryKey: ["usage"], queryFn: () => getUsage() });
 
   const rows = audits.data ?? [];
   const webRows = websiteAudits.data ?? [];
@@ -35,7 +34,7 @@ function DashboardPage() {
   return (
     <AppShell
       title="Dashboard"
-      description="Your audit activity and remaining quota."
+      description="Your business audit activity and reports."
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <Button asChild variant="outline">
@@ -53,9 +52,9 @@ function DashboardPage() {
         </div>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {usage.isLoading || audits.isLoading ? (
-          Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-28 rounded-xl" />)
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {audits.isLoading || websiteAudits.isLoading ? (
+          Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-28 rounded-xl" />)
         ) : (
           <>
             <StatCard label="Audits run" value={rows.length} hint="All time" />
@@ -70,15 +69,9 @@ function DashboardPage() {
               hint="Across your audits"
             />
             <StatCard
-              label="This month"
-              value={
-                usage.data
-                  ? usage.data.limit === null
-                    ? `${usage.data.used} / ∞`
-                    : `${usage.data.used} / ${usage.data.limit}`
-                  : "—"
-              }
-              hint={usage.data ? `${usage.data.plan} plan` : undefined}
+              label="Website audits"
+              value={webRows.length}
+              hint="All time"
             />
           </>
         )}

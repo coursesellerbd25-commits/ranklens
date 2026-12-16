@@ -3,7 +3,6 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Json } from "@/integrations/supabase/types";
-import { PLAN_AUDIT_LIMITS, quotaMessage } from "./plan-limits";
 import { verifiedBusinessFor } from "./verified-business";
 
 export type WebsiteAuditRow = import("@/integrations/supabase/types").Database["public"]["Tables"]["website_audits"]["Row"];
@@ -13,30 +12,6 @@ export type WebsiteFindingRow =
 const websiteAuditPayload = z.object({
   verificationId: z.string().uuid(),
 });
-
-/** Monthly quota, shared with the Google Business Profile audit limit. */
-export async function assertQuota(supabase: NonNullable<unknown>, userId: string): Promise<void> {
-  const client = supabase as import("@supabase/supabase-js").SupabaseClient;
-  const [{ data: profile }, { count: gbpCount }, { count: webCount }] = await Promise.all([
-    client.from("profiles").select("plan").eq("id", userId).maybeSingle(),
-    client
-      .from("audits")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", userId)
-      .gte("created_at", new Date(new Date().setDate(1)).toISOString().slice(0, 10)),
-    client
-      .from("website_audits")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", userId)
-      .gte("created_at", new Date(new Date().setDate(1)).toISOString().slice(0, 10)),
-  ]);
-
-  const plan = profile?.plan ?? "free";
-  const limit = PLAN_AUDIT_LIMITS[plan] ?? null;
-  if (limit !== null && ((gbpCount ?? 0) + (webCount ?? 0)) >= limit) {
-    throw new Error(quotaMessage(plan, limit));
-  }
-}
 
 /** Fetches, crawls and scores a website, then saves the report. */
 export const createWebsiteAudit = createServerFn({ method: "POST" })
@@ -48,7 +23,6 @@ export const createWebsiteAudit = createServerFn({ method: "POST" })
     if (!business.websiteUrl) {
       throw new Error("This verification has no working official website. Add the website link and verify again.");
     }
-    await assertQuota(supabase, userId);
 
     const { runWebsiteAuditPipeline, SiteAuditError } = await import("@/lib/site-audit/pipeline.server");
     let pipeline;

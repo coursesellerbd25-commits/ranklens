@@ -64,7 +64,7 @@ function PrivacyPage() {
 
         <h2>Why we store it</h2>
         <p>
-          To provide the service you signed up for (running and storing audits), to enforce plan
+          To provide the service you signed up for (running and storing audits), to provide account-based access
           limits, to reply to your messages, and to keep the service secure. Product analytics are
           aggregate counts, not profiling.
         </p>

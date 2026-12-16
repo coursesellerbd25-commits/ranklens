@@ -126,28 +126,6 @@ function AuthPage() {
     }
   };
 
-  const signInWithGoogle = async () => {
-  setError(null);
-  setBusy(true);
-
-  try {
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: `${window.location.origin}/dashboard`,
-      },
-    });
-
-    if (error) throw error;
-  } catch (caught) {
-    setError(
-      caught instanceof Error
-        ? caught.message
-        : "Google sign-in failed. Please try again."
-    );
-    setBusy(false);
-  }
-};
 
   if (sent) {
     return (
@@ -190,7 +168,7 @@ function AuthPage() {
           </CardTitle>
           <CardDescription>
             {mode === "signup"
-              ? "The free plan includes three audits a month. No card required."
+              ? "Create an account to manage your business audits."
               : mode === "reset"
                 ? "We'll email you a link to set a new password."
                 : "Welcome back — pick up where you left off."}
@@ -258,18 +236,6 @@ function AuthPage() {
             </Button>
           </form>
 
-          {mode !== "reset" ? (
-            <>
-              <div className="my-4 flex items-center gap-3">
-                <span className="h-px flex-1 bg-border" />
-                <span className="text-xs text-muted-foreground">or</span>
-                <span className="h-px flex-1 bg-border" />
-              </div>
-              <Button variant="outline" className="w-full" onClick={signInWithGoogle} type="button">
-                Continue with Google
-              </Button>
-            </>
-          ) : null}
 
           <div className="mt-6 space-y-2 text-sm text-muted-foreground">
             {mode === "signin" ? (

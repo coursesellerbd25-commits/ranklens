@@ -6,7 +6,6 @@ import { GUIDES } from "@/content/guides";
 const STATIC_PATHS = [
   "/",
   "/features",
-  "/pricing",
   "/sample-report",
   "/guides",
   "/faq",

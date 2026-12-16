@@ -16,7 +16,6 @@ Disallow: /dashboard
 Disallow: /audit/
 Disallow: /audits
 Disallow: /locations
-Disallow: /billing
 Disallow: /settings
 Disallow: /admin
 Disallow: /website-audit/

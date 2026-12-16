@@ -5,7 +5,7 @@
 3. [x] Core engine: URL guard (SSRF), fetcher, HTML parser, checks, weighted scoring, recommendations
 4. [x] PageSpeed Insights: key configured, real mobile+desktop results verified end to end
 5. [x] Local Visibility Readiness section (separate score + disclaimers)
-6. [x] Server functions + shared monthly quota
+6. [x] Server functions + audit persistence
 7. [x] UI: form, report, history, nav, dashboard (fixed report page showing the list)
 8. [x] Tests: 25 vitest cases (scoring, partial credit, URL rule, SSRF guard); browser E2E (signup, login, logout, persistence, cross-user isolation, GBP audit, PDF)
 9. [x] Google Business Profile audit verified end to end (score 33 saved to history)

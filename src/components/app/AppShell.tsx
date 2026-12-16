@@ -4,7 +4,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BadgeCheck,
   BarChart3,
-  CreditCard,
   Files,
   FilePlus2,
   Globe,
@@ -20,7 +19,6 @@ import {
   X,
 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Logo } from "@/components/site/Logo";
 import { supabase } from "@/integrations/supabase/client";
 import { getMyProfile } from "@/lib/api/profile.functions";
@@ -43,7 +41,6 @@ const MAIN_NAV = [
   { to: "/website-audit/new", label: "New website audit", icon: Globe },
   { to: "/website-audits", label: "Website audits", icon: Globe2 },
   { to: "/locations", label: "Locations", icon: MapPinned },
-  { to: "/billing", label: "Plan & billing", icon: CreditCard },
   { to: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
@@ -121,10 +118,7 @@ export function AppShell({
       <p className="truncate px-3 text-sm text-sidebar-foreground">
         {data?.profile?.full_name || data?.profile?.email || "Your account"}
       </p>
-      <div className="mt-2 flex items-center justify-between px-3">
-        <Badge variant="secondary" className="capitalize">
-          {data?.profile?.plan ?? "free"} plan
-        </Badge>
+      <div className="mt-2 flex items-center justify-end px-3">
         <button
           type="button"
           onClick={handleSignOut}

@@ -15,7 +15,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Audit a Google Business Profile against 26 weighted local ranking checks, get a prioritised fix list, and track the score over time. Free plan, no card needed.",
+          "Audit a Google Business Profile against 26 weighted local ranking checks, get a prioritised fix list, and track the score over time.",
       },
       { property: "og:title", content: "RankLens — Google Business Profile audits" },
       {
@@ -78,7 +78,7 @@ function HomePage() {
               </Button>
             </div>
             <p className="mt-4 text-sm text-muted-foreground">
-              Free plan: 3 audits a month, no card required.
+              Run and save audits with your account.
             </p>
           </div>
           <img
@@ -172,7 +172,7 @@ function HomePage() {
                 </Link>
               </Button>
               <Button asChild variant="outline">
-                <Link to="/pricing">Compare plans</Link>
+                
               </Button>
             </div>
           </div>

@@ -10,13 +10,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -26,7 +19,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { listUsers, setUserPlan, setUserRole } from "@/lib/api/admin.functions";
+import { listUsers, setUserRole } from "@/lib/api/admin.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/users")({
   head: () => ({ meta: [{ title: "Users — RankLens admin" }] }),
@@ -48,14 +41,6 @@ function AdminUsersPage() {
     placeholderData: keepPreviousData,
   });
 
-  const planMutation = useMutation({
-    mutationFn: (vars: { userId: string; plan: "free" | "pro" | "agency" }) => setUserPlan({ data: vars }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin"] });
-      toast.success("Plan updated");
-    },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Plan could not be updated"),
-  });
 
   const roleMutation = useMutation({
     mutationFn: (vars: { userId: string; grant: boolean }) =>
@@ -118,21 +103,6 @@ function AdminUsersPage() {
                       </p>
                     </div>
                     {isAdmin ? <Badge>Admin</Badge> : null}
-                    <Select
-                      value={user.plan}
-                      onValueChange={(plan) =>
-                        planMutation.mutate({ userId: user.id, plan: plan as "free" | "pro" | "agency" })
-                      }
-                    >
-                      <SelectTrigger className="w-32" aria-label={`Plan for ${user.email}`}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="free">Free</SelectItem>
-                        <SelectItem value="pro">Pro</SelectItem>
-                        <SelectItem value="agency">Agency</SelectItem>
-                      </SelectContent>
-                    </Select>
                     <Button
                       size="sm"
                       variant="outline"
@@ -177,7 +147,7 @@ function AdminUsersPage() {
             </AlertDialogTitle>
             <AlertDialogDescription>
               {roleChange?.grant
-                ? `${roleChange?.email} will be able to see all users, change plans and read contact messages.`
+                ? `${roleChange?.email} will be able to see all users and read contact messages.`
                 : `${roleChange?.email} will lose access to the admin area.`}
             </AlertDialogDescription>
           </AlertDialogHeader>

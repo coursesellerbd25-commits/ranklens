@@ -23,11 +23,7 @@ const FAQS = [
   },
   {
     q: "Can I use the reports with clients?",
-    a: "Yes. Any report prints to a clean PDF from the browser, and the Agency plan is designed for white-label use.",
-  },
-  {
-    q: "What happens when I hit my monthly audit limit?",
-    a: "The limit is enforced when you submit an audit, and the quota resets on the first of the month. Saved audits and reports stay available.",
+    a: "Yes. Any report prints to a clean PDF from the browser.",
   },
   {
     q: "Can I delete my data?",
@@ -42,12 +38,12 @@ export const Route = createFileRoute("/faq")({
       {
         name: "description",
         content:
-          "How the scoring works, why there's no Google API connection, what happens at your monthly limit, and how client reporting works.",
+          "How the scoring works, why there's no Google API connection, and how client reporting works.",
       },
       { property: "og:title", content: "FAQ — RankLens" },
       {
         property: "og:description",
-        content: "Answers about scoring, limits, reporting and data handling.",
+        content: "Answers about scoring, reporting and data handling.",
       },
       { property: "og:url", content: "/faq" },
     ],
