@@ -160,3 +160,5 @@ export const deleteWebsiteAudit = createServerFn({ method: "POST" })
       .eq("id", data.auditId)
       .eq("user_id", context.userId);
     if (error) throw new Error(error.message);
+    return { ok: true };
+  });
