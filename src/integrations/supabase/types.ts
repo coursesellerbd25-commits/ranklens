@@ -94,6 +94,24 @@ export type Database = {
           },
         ]
       }
+      audit_trial_usage: {
+        Row: {
+          user_id: string
+          audits_used: number
+          updated_at: string
+        }
+        Insert: {
+          user_id: string
+          audits_used?: number
+          updated_at?: string
+        }
+        Update: {
+          user_id?: string
+          audits_used?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       audits: {
         Row: {
           business_name: string

@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -10,6 +10,9 @@ import { VerifiedBusinessPicker, useVerifications } from "@/components/verificat
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { createWebsiteAudit } from "@/lib/api/website-audits.functions";
+import { getAuditTrialUsage } from "@/lib/api/audit-trial.functions";
+import { AUDIT_TRIAL_LIMIT_MESSAGE } from "@/lib/api/audit-trial.constants";
+import { AuditTrialLimitDialog } from "@/components/audit/AuditTrialLimitDialog";
 
 export const Route = createFileRoute("/_authenticated/website-audit/new")({
   validateSearch: z.object({ verification: z.string().uuid().optional() }),
@@ -25,6 +28,11 @@ function NewWebsiteAuditPage() {
   const { verification } = Route.useSearch();
   const verifications = useVerifications();
   const [verificationId, setVerificationId] = useState<string | null>(verification ?? null);
+  const trialUsage = useQuery({ queryKey: ["audit-trial-usage"], queryFn: () => getAuditTrialUsage() });
+  const [limitDialogOpen, setLimitDialogOpen] = useState(false);
+  useEffect(() => {
+    if (trialUsage.data?.exhausted) setLimitDialogOpen(true);
+  }, [trialUsage.data?.exhausted]);
   useEffect(() => {
     if (verificationId || !verifications.data) return;
     const first = verifications.data.find((v) =>
@@ -37,10 +45,16 @@ function NewWebsiteAuditPage() {
     mutationFn: (id: string) => createWebsiteAudit({ data: { verificationId: id } }),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["website-audits"] });
+      queryClient.invalidateQueries({ queryKey: ["audit-trial-usage"] });
       toast.success(`Website audit complete — SEO score ${result.score}, local readiness ${result.localScore}`);
       navigate({ to: "/website-audits/$auditId", params: { auditId: result.auditId } });
     },
     onError: (error) => {
+      if (error instanceof Error && error.message.includes(AUDIT_TRIAL_LIMIT_MESSAGE)) {
+        queryClient.invalidateQueries({ queryKey: ["audit-trial-usage"] });
+        setLimitDialogOpen(true);
+        return;
+      }
       toast.error(error instanceof Error ? error.message : "The website could not be analyzed");
     },
   });
@@ -52,6 +66,13 @@ function NewWebsiteAuditPage() {
       description="We fetch the real page, measure it with Google PageSpeed and score 26 checks across technical SEO, on-page, performance, mobile and accessibility."
     >
       <div className="mx-auto max-w-4xl space-y-6">
+
+        {trialUsage.data && !trialUsage.data.exhausted ? (
+          <Alert>
+            <AlertTitle>{trialUsage.data.remaining} of {trialUsage.data.limit} trial audits remaining</AlertTitle>
+            <AlertDescription>Your three trial audits are shared between Business Profile and Website SEO audits.</AlertDescription>
+          </Alert>
+        ) : null}
 
         {mutation.isPending ? (
           <Alert>
@@ -70,15 +91,16 @@ function NewWebsiteAuditPage() {
         <Button
           size="lg"
           className="w-full sm:w-auto"
-          disabled={mutation.isPending || !verificationId}
+          disabled={mutation.isPending || !verificationId || Boolean(trialUsage.data?.exhausted)}
           onClick={() => {
             if (verificationId) mutation.mutate(verificationId);
           }}
         >
           {mutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : null}
-          {mutation.isPending ? "Analyzing…" : "Analyze Website"}
+          {mutation.isPending ? "Analyzing…" : trialUsage.data?.exhausted ? "Trial limit reached" : "Analyze Website"}
         </Button>
       </div>
+      <AuditTrialLimitDialog open={limitDialogOpen} onOpenChange={setLimitDialogOpen} used={trialUsage.data?.used ?? 3} limit={trialUsage.data?.limit ?? 3} />
     </AppShell>
   );
 }

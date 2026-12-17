@@ -24,6 +24,9 @@ export const createAudit = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => createPayload.parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { assertAuditTrialAvailable } = await import("./audit-trial.server");
+    await assertAuditTrialAvailable(supabaseAdmin, userId);
     const { locationId, verificationId, ...rest } = data;
     const business = await verifiedBusinessFor(supabase, userId, verificationId);
     if (!business.businessName) {
@@ -45,7 +48,6 @@ export const createAudit = createServerFn({ method: "POST" })
     const result = runAudit(input);
 
     // Results are written with server access only, so they can't be forged from the browser.
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: audit, error } = await supabaseAdmin
       .from("audits")
       .insert({

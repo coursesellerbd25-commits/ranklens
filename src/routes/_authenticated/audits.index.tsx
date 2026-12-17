@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getAdminOverview } from "@/lib/api/admin.functions";
 
-export const Route = createFileRoute("/_authenticated/admin/")({
+export const Route = createFileRoute("/_authenticated/audits/")({
   head: () => ({ meta: [{ title: "Admin overview — RankLens" }] }),
   component: AdminOverviewPage,
 });

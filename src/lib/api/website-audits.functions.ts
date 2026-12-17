@@ -19,6 +19,9 @@ export const createWebsiteAudit = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => websiteAuditPayload.parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { assertAuditTrialAvailable } = await import("./audit-trial.server");
+    await assertAuditTrialAvailable(supabaseAdmin, userId);
     const business = await verifiedBusinessFor(supabase, userId, data.verificationId);
     if (!business.websiteUrl) {
       throw new Error("This verification has no working official website. Add the website link and verify again.");
@@ -39,7 +42,6 @@ export const createWebsiteAudit = createServerFn({ method: "POST" })
       throw new Error("We couldn't analyze this website. Please try again shortly.");
     }
 
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: audit, error } = await supabaseAdmin
       .from("website_audits")
       .insert({
@@ -158,5 +160,3 @@ export const deleteWebsiteAudit = createServerFn({ method: "POST" })
       .eq("id", data.auditId)
       .eq("user_id", context.userId);
     if (error) throw new Error(error.message);
-    return { ok: true };
-  });
