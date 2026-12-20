@@ -12,6 +12,7 @@ export const SOURCE_TYPES = [
   "google_maps",
   "facebook",
   "linkedin",
+  "youtube",
 ] as const;
 export type SourceType = (typeof SOURCE_TYPES)[number];
 
@@ -21,9 +22,10 @@ export const SOURCE_LABELS: Record<SourceType, string> = {
   google_maps: "Google Maps listing",
   facebook: "Facebook page",
   linkedin: "LinkedIn company page",
+  youtube: "YouTube channel",
 };
 
-export const MAX_SOURCES = 5;
+export const MAX_SOURCES = 6;
 
 export interface ClassifiedSource {
   ok: true;
@@ -48,13 +50,13 @@ const MAPS_SHORT_HOSTS = new Set(["maps.app.goo.gl", "goo.gl"]);
 const GBP_SHORT_HOSTS = new Set(["g.page", "g.co", "share.google"]);
 const FACEBOOK_HOSTS = new Set(["facebook.com", "www.facebook.com", "m.facebook.com", "web.facebook.com", "business.facebook.com", "fb.com", "www.fb.com", "fb.me"]);
 const LINKEDIN_HOSTS = new Set(["linkedin.com", "www.linkedin.com", "uk.linkedin.com", "m.linkedin.com"]);
+const YOUTUBE_HOSTS = new Set(["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com",]);
 
 /** Third-party sites that are not a business's own website or a supported profile. */
 const NOT_OFFICIAL: Array<[RegExp, string]> = [
   [/(^|\.)instagram\.com$/, "Instagram"],
   [/(^|\.)(twitter|x)\.com$/, "X (Twitter)"],
   [/(^|\.)tiktok\.com$/, "TikTok"],
-  [/(^|\.)youtube\.com$|^youtu\.be$/, "YouTube"],
   [/(^|\.)yelp\.[a-z.]+$/, "Yelp"],
   [/(^|\.)tripadvisor\.[a-z.]+$/, "Tripadvisor"],
   [/(^|\.)trustpilot\.com$/, "Trustpilot"],
@@ -178,10 +180,62 @@ export function classifySourceUrl(raw: string): SourceCheck {
     return { ok: false, message: "Paste the business's LinkedIn company page (linkedin.com/company/…)." };
   }
 
+    // ---- YouTube ----
+  if (YOUTUBE_HOSTS.has(host)) {
+    const first = (segments[0] ?? "").toLowerCase();
+
+    if (!first) {
+      return {
+        ok: false,
+        message: "Paste the business's YouTube channel link.",
+      };
+    }
+
+    // YouTube handle: youtube.com/@businessname
+    if (first.startsWith("@") && first.length > 1) {
+      return {
+        ok: true,
+        type: "youtube",
+        normalizedUrl: `https://www.youtube.com/${segments[0]}`,
+        identifier: segments[0].slice(1),
+        isShortLink: false,
+      };
+    }
+
+    // Channel ID, custom URL, or legacy username
+    if (
+      ["channel", "c", "user"].includes(first) &&
+      segments[1]
+    ) {
+      return {
+        ok: true,
+        type: "youtube",
+        normalizedUrl:
+          `https://www.youtube.com/${first}/${segments[1]}`,
+        identifier: segments[1],
+        isShortLink: false,
+      };
+    }
+
+    return {
+      ok: false,
+      message:
+        "This is not a YouTube channel link. Paste the business's YouTube channel instead of a video, Short or playlist.",
+    };
+  }
+
+  if (host === "youtu.be") {
+    return {
+      ok: false,
+      message:
+        "This is a YouTube video link. Please provide the business's YouTube channel link.",
+    };
+  }
+
   // ---- Everything else must be the business's own website ----
   for (const [pattern, name] of NOT_OFFICIAL) {
     if (pattern.test(host)) {
-      return { ok: false, message: `This is a ${name} page. Accepted links are the official website, Google Business Profile, Google Maps, Facebook page or LinkedIn company page.` };
+      return { ok: false, message: `This is a ${name} page. Accepted links are the official website, Google Business Profile, Google Maps, Facebook page or LinkedIn company page or YouTube channel.` };
     }
   }
   return {
