@@ -9,6 +9,7 @@ import { guardedFetch, resolveShortLink } from "@/lib/site-audit/fetcher.server"
 import { contactPageCandidates, emptyFacts, extractWebsiteFacts } from "./extract";
 import { classifySourceUrl, placeNameFromGoogleUrl, type ClassifiedSource } from "./sources";
 import type { SourceResult } from "./assess";
+import { auditFacebook } from "@/lib/social-audit/platforms/facebook.server";
 import { auditYouTube } from "@/lib/social-audit/platforms/youtube.server";
 
 const GOOGLE_DESTINATION = (url: URL) => /(^|\.)google\.[a-z.]{2,8}$/.test(url.hostname);
@@ -118,10 +119,51 @@ async function retrieveYouTube(source: ClassifiedSource, submittedUrl: string): 
   }
 }
 
+/** Read only the profile metadata returned by the existing Meta integration. */
+async function retrieveFacebook(source: ClassifiedSource, submittedUrl: string): Promise<SourceResult> {
+  const base: SourceResult = {
+    type: "facebook", submittedUrl, normalizedUrl: source.normalizedUrl,
+    finalUrl: null, retrievalStatus: "unreachable", retrievalMethod: "official_api",
+    httpStatus: null, errorMessage: null, identifier: source.identifier,
+    placeName: null, facts: null, pagesRead: [],
+  };
+  if (!source.identifier || source.isShortLink) {
+    return { ...base, errorMessage: "Submit the direct Facebook Page URL with a page username or ID." };
+  }
+  try {
+    const result = await auditFacebook({
+      platform: "facebook", submittedUrl, url: source.normalizedUrl,
+      identifier: source.identifier, username: source.identifier,
+    }, {});
+    if (!result.profile || !["retrieved", "partially_retrieved"].includes(result.retrievalStatus)) {
+      return { ...base, errorMessage: "Meta did not return usable Page information." };
+    }
+    const profile = result.profile;
+    const pageUrl = result.finalUrl ?? source.normalizedUrl;
+    const facts = emptyFacts();
+    if (profile.name) facts.names.push({ value: profile.name, method: "official_api", pageUrl, detail: "Facebook Page name" });
+    if (profile.description) facts.descriptions.push({ value: profile.description.slice(0, 750), method: "official_api", pageUrl, detail: "Facebook Page about" });
+    if (profile.category) facts.categories.push({ value: profile.category, method: "official_api", pageUrl, detail: "Facebook Page category" });
+    return { ...base, finalUrl: pageUrl, retrievalStatus: "retrieved", facts, pagesRead: [pageUrl] };
+  } catch (error) {
+    // Only expose known, sanitized messages; never save raw provider errors or tokens.
+    const message = error instanceof Error ? error.message : "";
+    const safe = ["The Facebook access token is invalid or expired.",
+      "Facebook denied access to this Page. Check your Meta app permissions and Page access.",
+      "Facebook could not find the requested Page or one or more requested fields are unavailable.",
+      "Facebook API rate limit reached. Try again later.", "Facebook API request timed out.",
+      "Could not connect to Facebook Graph API.", "Facebook returned incomplete Page information.",
+      "Facebook Graph API returned an invalid response.",
+      "Facebook audit is not configured. Add FACEBOOK_ACCESS_TOKEN to your server environment."];
+    return { ...base, errorMessage: safe.includes(message) ? message : "Facebook API retrieval failed. Check Meta access and server configuration." };
+  }
+}
+
 export async function retrieveSources(sources: Array<{ source: ClassifiedSource; submittedUrl: string }>): Promise<SourceResult[]> {
   return Promise.all(sources.map(({ source, submittedUrl }) => {
     if (source.type === "website") return retrieveWebsite(source, submittedUrl);
     if (source.type === "youtube") return retrieveYouTube(source, submittedUrl);
+    if (source.type === "facebook") return retrieveFacebook(source, submittedUrl);
     return retrieveLinkOnly(source, submittedUrl);
   }));
 }

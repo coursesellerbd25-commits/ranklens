@@ -266,13 +266,13 @@ export function assessVerification(sources: SourceResult[]): VerificationAssessm
       for (const t of agreeing) evidence.push({ sourceType: t, method: "url_pattern", pageUrl: null, detail: "Place name in the Google link" });
     }
     name = { value: strongName.value, status, evidence, note, alternatives: websiteNames.map((n) => n.value).filter((v) => v !== strongName.value).slice(0, 3) };
-  } else if (sources.some((s) => s.type === "youtube" && s.retrievalStatus === "retrieved" && s.facts?.names.length)) {
-    const channel = sources.find((s) => s.type === "youtube" && s.retrievalStatus === "retrieved" && s.facts?.names.length)!;
-    const fact = channel.facts!.names[0];
+  } else if (sources.some((s) => (s.type === "youtube" || s.type === "facebook") && s.retrievalStatus === "retrieved" && s.facts?.names.length)) {
+    const profile = sources.find((s) => (s.type === "youtube" || s.type === "facebook") && s.retrievalStatus === "retrieved" && s.facts?.names.length)!;
+    const fact = profile.facts!.names[0];
     name = {
       value: fact.value, status: "partial",
-      evidence: [{ sourceType: "youtube", method: fact.method, pageUrl: fact.pageUrl, detail: fact.detail }],
-      note: "Channel title from YouTube API; business identity and ownership are not independently confirmed.",
+      evidence: [{ sourceType: profile.type, method: fact.method, pageUrl: fact.pageUrl, detail: fact.detail }],
+      note: "Profile name from the official API; business identity and ownership are not independently confirmed.",
     };
   } else if (placeHints[0]?.placeName) {
     name = {
@@ -389,16 +389,23 @@ export function assessVerification(sources: SourceResult[]): VerificationAssessm
   const fields: VerifiedFields = {
     name,
     website: websiteField,
-    category: singleWebsiteField(facts, facts?.categories, "business category"),
+    category: (() => {
+      const field = singleWebsiteField(facts, facts?.categories, "business category");
+      if (field.value) return field;
+      const profile = sources.find((s) => (s.type === "facebook" || s.type === "youtube") && s.retrievalStatus === "retrieved" && s.facts?.categories.length);
+      const fact = profile?.facts?.categories[0];
+      if (!fact || !profile) return field;
+      return { value: fact.value, status: "partial" as const, evidence: [{ sourceType: profile.type, method: fact.method, pageUrl: fact.pageUrl, detail: fact.detail }], note: "Category from the official profile API; not independently confirmed." };
+    })(),
     description: (() => {
       const websiteDescription = singleWebsiteField(facts, facts?.descriptions, "description");
       if (websiteDescription.value) return websiteDescription;
-      const channel = sources.find((s) => s.type === "youtube" && s.retrievalStatus === "retrieved");
+      const channel = sources.find((s) => (s.type === "youtube" || s.type === "facebook") && s.retrievalStatus === "retrieved" && s.facts?.descriptions.length);
       const fact = channel?.facts?.descriptions[0];
       if (!fact) return websiteDescription;
       return { value: fact.value, status: "partial" as const,
-        evidence: [{ sourceType: "youtube" as const, method: fact.method, pageUrl: fact.pageUrl, detail: fact.detail }],
-        note: "Public YouTube channel description; not independently confirmed." };
+        evidence: [{ sourceType: channel!.type, method: fact.method, pageUrl: fact.pageUrl, detail: fact.detail }],
+        note: "Public profile description from the official API; not independently confirmed." };
     })(),
     address,
     city,
@@ -428,7 +435,7 @@ export function assessVerification(sources: SourceResult[]): VerificationAssessm
   // ---------- Limitations (honest about what wasn't read) ----------
   for (const s of sources) {
     if (s.type === "youtube") limitations.push("YouTube channel information is public profile data, not proof of business ownership. Channel statistics are handled in the social audit.");
-    if (s.type === "facebook") limitations.push("Facebook page content was not read: Facebook only shares page details with the page owner's permission. Only the link format and the website's link to it were checked.");
+    if (s.type === "facebook") limitations.push(s.retrievalStatus === "retrieved" ? "Facebook Page metadata was retrieved through the official API; this does not prove ownership." : `Facebook Page metadata could not be retrieved: ${s.errorMessage ?? "API access unavailable"}`);
     if (s.type === "linkedin") limitations.push("LinkedIn page content was not read: LinkedIn only shares company page details through approved partner access. Only the link format and the website's link to it were checked.");
     if (s.type === "google_maps" || s.type === "google_business_profile") limitations.push("Google listing details (reviews, hours, photos, categories) were not read: that needs Google Places API access. Only the link and the place name inside it were checked.");
   }

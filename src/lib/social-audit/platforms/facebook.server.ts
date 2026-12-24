@@ -169,8 +169,7 @@ function getFacebookErrorMessage(
       return "Facebook API rate limit reached. Try again later.";
 
     default:
-      return error.message ||
-        "Facebook Graph API request failed.";
+      return "Facebook Graph API request failed. Check Meta app access and permissions.";
   }
 }
 
