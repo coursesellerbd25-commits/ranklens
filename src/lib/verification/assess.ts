@@ -13,7 +13,7 @@
 import type { Fact, PostalAddress, SocialLink, WebsiteFacts } from "./extract";
 import type { SourceType } from "./sources";
 
-export const VERIFICATION_ENGINE_VERSION = "bv1";
+export const VERIFICATION_ENGINE_VERSION = "bv2";
 
 export type FieldStatus = "verified" | "partial" | "unverified" | "conflicting" | "unavailable";
 export type Confidence = "high" | "medium" | "low";
@@ -26,14 +26,14 @@ export interface SourceResult {
   normalizedUrl: string;
   finalUrl: string | null;
   retrievalStatus: RetrievalStatus;
-  retrievalMethod: "public_website_fetch" | "url_pattern" | "redirect_resolution";
+  retrievalMethod: "public_website_fetch" | "url_pattern" | "redirect_resolution" | "official_api";
   httpStatus: number | null;
   errorMessage: string | null;
   /** Page slug / company slug taken from the link itself. */
   identifier: string | null;
   /** Place name inside an (expanded) Google link, e.g. /maps/place/<name>. */
   placeName: string | null;
-  /** Only for websites that were fetched. */
+  /** Facts retrieved from a website or supported API. */
   facts: WebsiteFacts | null;
   pagesRead: string[];
 }
@@ -222,7 +222,7 @@ export function assessVerification(sources: SourceResult[]): VerificationAssessm
   const website = sources.find((s) => s.type === "website") ?? null;
   const facts = website?.retrievalStatus === "retrieved" ? website.facts : null;
   const mapsLike = sources.filter((s) => s.type === "google_maps" || s.type === "google_business_profile");
-  const socials = sources.filter((s) => s.type === "facebook" || s.type === "linkedin");
+  const socials = sources.filter((s) => s.type === "facebook" || s.type === "linkedin" || s.type === "youtube");
 
   for (const s of sources) {
     if (s.retrievalStatus === "unreachable" || s.retrievalStatus === "blocked") {
@@ -266,6 +266,14 @@ export function assessVerification(sources: SourceResult[]): VerificationAssessm
       for (const t of agreeing) evidence.push({ sourceType: t, method: "url_pattern", pageUrl: null, detail: "Place name in the Google link" });
     }
     name = { value: strongName.value, status, evidence, note, alternatives: websiteNames.map((n) => n.value).filter((v) => v !== strongName.value).slice(0, 3) };
+  } else if (sources.some((s) => s.type === "youtube" && s.retrievalStatus === "retrieved" && s.facts?.names.length)) {
+    const channel = sources.find((s) => s.type === "youtube" && s.retrievalStatus === "retrieved" && s.facts?.names.length)!;
+    const fact = channel.facts!.names[0];
+    name = {
+      value: fact.value, status: "partial",
+      evidence: [{ sourceType: "youtube", method: fact.method, pageUrl: fact.pageUrl, detail: fact.detail }],
+      note: "Channel title from YouTube API; business identity and ownership are not independently confirmed.",
+    };
   } else if (placeHints[0]?.placeName) {
     name = {
       value: placeHints[0].placeName,
@@ -280,7 +288,8 @@ export function assessVerification(sources: SourceResult[]): VerificationAssessm
   // ---------- Ownership links (does the website point to the submitted profiles?) ----------
   const siteLinks = (facts?.socialLinks ?? []).map((f) => f.value);
   for (const s of socials) {
-    const network = s.type === "facebook" ? "facebook" : "linkedin";
+    const network = s.type === "facebook" ? "facebook" : s.type === "youtube" ? "youtube" : "linkedin";
+    const platformLabel = network === "facebook" ? "Facebook" : network === "youtube" ? "YouTube" : "LinkedIn";
     if (!facts) {
       ownership.push({ type: s.type, ownership: "not_checked", detail: "No website was read, so we couldn't check that the website links to this page." });
       continue;
@@ -289,15 +298,15 @@ export function assessVerification(sources: SourceResult[]): VerificationAssessm
     if (linksOfNetwork.some((l) => idMatches(l, s.identifier))) {
       ownership.push({ type: s.type, ownership: "confirmed", detail: "The official website links to this exact page." });
     } else if (linksOfNetwork.length > 0) {
-      ownership.push({ type: s.type, ownership: "mismatch", detail: `The website links to a different ${network === "facebook" ? "Facebook" : "LinkedIn"} page (${linksOfNetwork[0]?.url}).` });
+      ownership.push({ type: s.type, ownership: "mismatch", detail: `The website links to a different ${platformLabel} page (${linksOfNetwork[0]?.url}).` });
       conflicts.push({
         kind: "profile_link_mismatch",
         severity: "medium",
-        message: `The website links to ${linksOfNetwork[0]?.url}, not the ${network === "facebook" ? "Facebook" : "LinkedIn"} page you submitted.`,
+        message: `The website links to ${linksOfNetwork[0]?.url}, not the ${platformLabel} page you submitted.`,
         sources: ["website", s.type],
       });
     } else {
-      ownership.push({ type: s.type, ownership: "not_found", detail: `The website doesn't link to any ${network === "facebook" ? "Facebook" : "LinkedIn"} page, so ownership couldn't be confirmed.` });
+      ownership.push({ type: s.type, ownership: "not_found", detail: `The website doesn't link to any ${platformLabel} page, so ownership couldn't be confirmed.` });
     }
     if (strongName && s.identifier && !/^\d+$/.test(s.identifier) && !slugMatchesName(s.identifier, strongName.value)) {
       const confirmed = ownership[ownership.length - 1]?.ownership === "confirmed";
@@ -305,7 +314,7 @@ export function assessVerification(sources: SourceResult[]): VerificationAssessm
         conflicts.push({
           kind: "name_mismatch",
           severity: "low",
-          message: `The ${network === "facebook" ? "Facebook" : "LinkedIn"} page name "${s.identifier}" doesn't obviously match "${strongName.value}".`,
+          message: `The ${platformLabel} page name "${s.identifier}" doesn't obviously match "${strongName.value}".`,
           sources: ["website", s.type],
         });
       }
@@ -319,6 +328,14 @@ export function assessVerification(sources: SourceResult[]): VerificationAssessm
     } else {
       ownership.push({ type: s.type, ownership: "not_found", detail: "The website doesn't link to a Google listing." });
     }
+  }
+
+  // A channel title is a profile claim, not proof of business ownership.
+  const youtube = sources.find((s) => s.type === "youtube" && s.retrievalStatus === "retrieved");
+  const channelName = youtube?.facts?.names[0];
+  if (strongName && channelName && !namesMatch(strongName.value, channelName.value)) {
+    conflicts.push({ kind: "name_mismatch", severity: "low", sources: ["website", "youtube"],
+      message: `The YouTube channel title "${channelName.value}" differs from the website name "${strongName.value}". Check whether they belong to the same business.` });
   }
 
   // ---------- Website ----------
@@ -373,7 +390,16 @@ export function assessVerification(sources: SourceResult[]): VerificationAssessm
     name,
     website: websiteField,
     category: singleWebsiteField(facts, facts?.categories, "business category"),
-    description: singleWebsiteField(facts, facts?.descriptions, "description"),
+    description: (() => {
+      const websiteDescription = singleWebsiteField(facts, facts?.descriptions, "description");
+      if (websiteDescription.value) return websiteDescription;
+      const channel = sources.find((s) => s.type === "youtube" && s.retrievalStatus === "retrieved");
+      const fact = channel?.facts?.descriptions[0];
+      if (!fact) return websiteDescription;
+      return { value: fact.value, status: "partial" as const,
+        evidence: [{ sourceType: "youtube" as const, method: fact.method, pageUrl: fact.pageUrl, detail: fact.detail }],
+        note: "Public YouTube channel description; not independently confirmed." };
+    })(),
     address,
     city,
     serviceAreas: listWebsiteField(facts, facts?.areasServed, "service areas"),
@@ -401,6 +427,7 @@ export function assessVerification(sources: SourceResult[]): VerificationAssessm
 
   // ---------- Limitations (honest about what wasn't read) ----------
   for (const s of sources) {
+    if (s.type === "youtube") limitations.push("YouTube channel information is public profile data, not proof of business ownership. Channel statistics are handled in the social audit.");
     if (s.type === "facebook") limitations.push("Facebook page content was not read: Facebook only shares page details with the page owner's permission. Only the link format and the website's link to it were checked.");
     if (s.type === "linkedin") limitations.push("LinkedIn page content was not read: LinkedIn only shares company page details through approved partner access. Only the link format and the website's link to it were checked.");
     if (s.type === "google_maps" || s.type === "google_business_profile") limitations.push("Google listing details (reviews, hours, photos, categories) were not read: that needs Google Places API access. Only the link and the place name inside it were checked.");
@@ -414,10 +441,11 @@ export function assessVerification(sources: SourceResult[]): VerificationAssessm
   let points = 0;
   if (retrieved.length > 0) {
     points += 1;
-    reasons.push("The official website was read directly.");
+    reasons.push("At least one source was retrieved directly.");
   } else {
     reasons.push("No source could be read directly — only link formats were checked.");
   }
+  if (channelName) reasons.push("YouTube channel information was retrieved from the official API; ownership is not proven by this alone.");
   if (strongName) {
     points += 1;
     reasons.push("The business name was found on the website.");

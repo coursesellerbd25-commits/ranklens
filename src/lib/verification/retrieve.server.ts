@@ -9,6 +9,7 @@ import { guardedFetch, resolveShortLink } from "@/lib/site-audit/fetcher.server"
 import { contactPageCandidates, emptyFacts, extractWebsiteFacts } from "./extract";
 import { classifySourceUrl, placeNameFromGoogleUrl, type ClassifiedSource } from "./sources";
 import type { SourceResult } from "./assess";
+import { auditYouTube } from "@/lib/social-audit/platforms/youtube.server";
 
 const GOOGLE_DESTINATION = (url: URL) => /(^|\.)google\.[a-z.]{2,8}$/.test(url.hostname);
 const FACEBOOK_DESTINATION = (url: URL) => /(^|\.)facebook\.com$/.test(url.hostname);
@@ -87,10 +88,40 @@ async function retrieveLinkOnly(source: ClassifiedSource, submittedUrl: string):
   return { ...result, finalUrl, retrievalMethod: "redirect_resolution", placeName: placeNameFromGoogleUrl(finalUrl) };
 }
 
+/** Read the public channel profile using the existing server-side YouTube API. */
+async function retrieveYouTube(source: ClassifiedSource, submittedUrl: string): Promise<SourceResult> {
+  const base: SourceResult = {
+    type: "youtube", submittedUrl, normalizedUrl: source.normalizedUrl,
+    finalUrl: null, retrievalStatus: "unreachable", retrievalMethod: "official_api",
+    httpStatus: null, errorMessage: null, identifier: source.identifier,
+    placeName: null, facts: null, pagesRead: [],
+  };
+  try {
+    const result = await auditYouTube({
+      platform: "youtube", submittedUrl, url: source.normalizedUrl,
+      identifier: source.identifier,
+    }, {});
+    if (!result.profile || !["retrieved", "partially_retrieved"].includes(result.retrievalStatus)) {
+      return { ...base, errorMessage: result.errorMessage ?? "YouTube did not return channel information." };
+    }
+    const profile = result.profile;
+    const pageUrl = result.finalUrl ?? source.normalizedUrl;
+    const facts = emptyFacts();
+    if (profile.name) facts.names.push({ value: profile.name, method: "official_api", pageUrl, detail: "YouTube channel title" });
+    if (profile.description) facts.descriptions.push({ value: profile.description.slice(0, 750), method: "official_api", pageUrl, detail: "YouTube channel description" });
+    if (profile.category) facts.categories.push({ value: profile.category, method: "official_api", pageUrl, detail: "YouTube channel category" });
+    if (profile.email) facts.emails.push({ value: profile.email, method: "official_api", pageUrl, detail: "YouTube channel email" });
+    return { ...base, finalUrl: pageUrl, retrievalStatus: "retrieved", facts, pagesRead: [pageUrl] };
+  } catch {
+    // Do not expose API keys or raw provider errors in saved reports.
+    return { ...base, errorMessage: "YouTube API retrieval failed. Check the server API key, API access and channel URL." };
+  }
+}
+
 export async function retrieveSources(sources: Array<{ source: ClassifiedSource; submittedUrl: string }>): Promise<SourceResult[]> {
-  return Promise.all(
-    sources.map(({ source, submittedUrl }) =>
-      source.type === "website" ? retrieveWebsite(source, submittedUrl) : retrieveLinkOnly(source, submittedUrl),
-    ),
-  );
+  return Promise.all(sources.map(({ source, submittedUrl }) => {
+    if (source.type === "website") return retrieveWebsite(source, submittedUrl);
+    if (source.type === "youtube") return retrieveYouTube(source, submittedUrl);
+    return retrieveLinkOnly(source, submittedUrl);
+  }));
 }

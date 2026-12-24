@@ -6,7 +6,7 @@
 
 import { parse, type HTMLElement } from "node-html-parser";
 
-export type ExtractionMethod = "structured_data" | "meta_tag" | "page_link" | "page_markup";
+export type ExtractionMethod = "structured_data" | "meta_tag" | "page_link" | "page_markup" | "official_api";
 
 export interface Fact<T = string> {
   value: T;
@@ -200,7 +200,12 @@ export function socialLinkFrom(href: string): SocialLink | null {
   if (host === "twitter.com" || host === "x.com") {
     return first && !["share", "intent", "home"].includes(first) ? { network: "x", url: url.toString(), identifier: first.toLowerCase() } : null;
   }
-  if (host === "youtube.com" || host === "youtu.be") return { network: "youtube", url: url.toString(), identifier: null };
+  if (host === "youtube.com" || host === "m.youtube.com") {
+    const id = first.startsWith("@") ? first.slice(1)
+      : (first === "channel" || first === "user") ? segments[1] ?? null : null;
+    return id ? { network: "youtube", url: url.toString(), identifier: id } : null;
+  }
+  if (host === "youtu.be") return null;
   if (host === "tiktok.com") return first ? { network: "tiktok", url: url.toString(), identifier: first.toLowerCase() } : null;
   if (host === "maps.app.goo.gl" || host === "g.page" || (host === "goo.gl" && first === "maps") || /^maps\.google\./.test(host) || (/^google\.[a-z.]+$/.test(host) && first === "maps")) {
     return { network: "google_maps", url: url.toString(), identifier: null };
