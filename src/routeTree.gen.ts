@@ -45,6 +45,7 @@ import { Route as AuthenticatedWebsiteAuditsIndexRouteImport } from './routes/_a
 import { Route as AuthenticatedWebsiteAuditsAuditIdRouteImport } from './routes/_authenticated/website-audits.$auditId'
 import { Route as ApiGoogleSearchConsoleCallbackRouteImport } from './routes/api/google/search-console/callback'
 import { Route as ApiGoogleSearchConsoleConnectRouteImport } from './routes/api/google/search-console/connect'
+import { Route as ApiGoogleSearchConsolePropertiesRouteImport } from './routes/api/google/search-console/properties'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -236,6 +237,12 @@ const ApiGoogleSearchConsoleConnectRoute =
     path: '/api/google/search-console/connect',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiGoogleSearchConsolePropertiesRoute =
+  ApiGoogleSearchConsolePropertiesRouteImport.update({
+    id: '/api/google/search-console/properties',
+    path: '/api/google/search-console/properties',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -273,6 +280,7 @@ export interface FileRoutesByFullPath {
   '/website-audits/': typeof AuthenticatedWebsiteAuditsIndexRoute
   '/api/google/search-console/callback': typeof ApiGoogleSearchConsoleCallbackRoute
   '/api/google/search-console/connect': typeof ApiGoogleSearchConsoleConnectRoute
+  '/api/google/search-console/properties': typeof ApiGoogleSearchConsolePropertiesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -309,6 +317,7 @@ export interface FileRoutesByTo {
   '/website-audits': typeof AuthenticatedWebsiteAuditsIndexRoute
   '/api/google/search-console/callback': typeof ApiGoogleSearchConsoleCallbackRoute
   '/api/google/search-console/connect': typeof ApiGoogleSearchConsoleConnectRoute
+  '/api/google/search-console/properties': typeof ApiGoogleSearchConsolePropertiesRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -348,6 +357,7 @@ export interface FileRoutesById {
   '/_authenticated/website-audits/': typeof AuthenticatedWebsiteAuditsIndexRoute
   '/api/google/search-console/callback': typeof ApiGoogleSearchConsoleCallbackRoute
   '/api/google/search-console/connect': typeof ApiGoogleSearchConsoleConnectRoute
+  '/api/google/search-console/properties': typeof ApiGoogleSearchConsolePropertiesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -387,6 +397,7 @@ export interface FileRouteTypes {
     | '/website-audits/'
     | '/api/google/search-console/callback'
     | '/api/google/search-console/connect'
+    | '/api/google/search-console/properties'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -423,6 +434,7 @@ export interface FileRouteTypes {
     | '/website-audits'
     | '/api/google/search-console/callback'
     | '/api/google/search-console/connect'
+    | '/api/google/search-console/properties'
   id:
     | '__root__'
     | '/'
@@ -461,6 +473,7 @@ export interface FileRouteTypes {
     | '/_authenticated/website-audits/'
     | '/api/google/search-console/callback'
     | '/api/google/search-console/connect'
+    | '/api/google/search-console/properties'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -483,6 +496,7 @@ export interface RootRouteChildren {
   GuidesIndexRoute: typeof GuidesIndexRoute
   ApiGoogleSearchConsoleCallbackRoute: typeof ApiGoogleSearchConsoleCallbackRoute
   ApiGoogleSearchConsoleConnectRoute: typeof ApiGoogleSearchConsoleConnectRoute
+  ApiGoogleSearchConsolePropertiesRoute: typeof ApiGoogleSearchConsolePropertiesRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -739,6 +753,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiGoogleSearchConsoleConnectRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/google/search-console/properties': {
+      id: '/api/google/search-console/properties'
+      path: '/api/google/search-console/properties'
+      fullPath: '/api/google/search-console/properties'
+      preLoaderRoute: typeof ApiGoogleSearchConsolePropertiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -816,6 +837,7 @@ const rootRouteChildren: RootRouteChildren = {
   GuidesIndexRoute: GuidesIndexRoute,
   ApiGoogleSearchConsoleCallbackRoute: ApiGoogleSearchConsoleCallbackRoute,
   ApiGoogleSearchConsoleConnectRoute: ApiGoogleSearchConsoleConnectRoute,
+  ApiGoogleSearchConsolePropertiesRoute: ApiGoogleSearchConsolePropertiesRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
