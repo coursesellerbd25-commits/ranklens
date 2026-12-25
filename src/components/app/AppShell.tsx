@@ -13,6 +13,7 @@ import {
   LogOut,
   MapPinned,
   Menu,
+  Search,
   Settings,
   ShieldCheck,
   Users,
@@ -35,6 +36,7 @@ export function useProfile() {
 
 const MAIN_NAV = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/search-console", label: "Search Console", icon: Search },
   { to: "/verify", label: "Verified businesses", icon: BadgeCheck },
   { to: "/audit/new", label: "New profile audit", icon: FilePlus2 },
   { to: "/audits", label: "Profile audits", icon: Files },
