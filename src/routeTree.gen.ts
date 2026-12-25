@@ -18,6 +18,7 @@ import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CookiesRouteImport } from './routes/cookies'
 import { Route as FaqRouteImport } from './routes/faq'
 import { Route as FeaturesRouteImport } from './routes/features'
+import { Route as GscConnectRouteImport } from './routes/gsc-connect'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SampleReportRouteImport } from './routes/sample-report'
@@ -42,6 +43,8 @@ import { Route as AuthenticatedVerifyNewRouteImport } from './routes/_authentica
 import { Route as AuthenticatedWebsiteAuditNewRouteImport } from './routes/_authenticated/website-audit.new'
 import { Route as AuthenticatedWebsiteAuditsIndexRouteImport } from './routes/_authenticated/website-audits.index'
 import { Route as AuthenticatedWebsiteAuditsAuditIdRouteImport } from './routes/_authenticated/website-audits.$auditId'
+import { Route as ApiGoogleSearchConsoleCallbackRouteImport } from './routes/api/google/search-console/callback'
+import { Route as ApiGoogleSearchConsoleConnectRouteImport } from './routes/api/google/search-console/connect'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -85,6 +88,11 @@ const FaqRoute = FaqRouteImport.update({
 const FeaturesRoute = FeaturesRouteImport.update({
   id: '/features',
   path: '/features',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GscConnectRoute = GscConnectRouteImport.update({
+  id: '/gsc-connect',
+  path: '/gsc-connect',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -216,6 +224,18 @@ const AuthenticatedWebsiteAuditsAuditIdRoute =
     path: '/website-audits/$auditId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiGoogleSearchConsoleCallbackRoute =
+  ApiGoogleSearchConsoleCallbackRouteImport.update({
+    id: '/api/google/search-console/callback',
+    path: '/api/google/search-console/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiGoogleSearchConsoleConnectRoute =
+  ApiGoogleSearchConsoleConnectRouteImport.update({
+    id: '/api/google/search-console/connect',
+    path: '/api/google/search-console/connect',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -226,6 +246,7 @@ export interface FileRoutesByFullPath {
   '/cookies': typeof CookiesRoute
   '/faq': typeof FaqRoute
   '/features': typeof FeaturesRoute
+  '/gsc-connect': typeof GscConnectRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sample-report': typeof SampleReportRoute
@@ -250,6 +271,8 @@ export interface FileRoutesByFullPath {
   '/audits/': typeof AuthenticatedAuditsIndexRoute
   '/verify/': typeof AuthenticatedVerifyIndexRoute
   '/website-audits/': typeof AuthenticatedWebsiteAuditsIndexRoute
+  '/api/google/search-console/callback': typeof ApiGoogleSearchConsoleCallbackRoute
+  '/api/google/search-console/connect': typeof ApiGoogleSearchConsoleConnectRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -260,6 +283,7 @@ export interface FileRoutesByTo {
   '/cookies': typeof CookiesRoute
   '/faq': typeof FaqRoute
   '/features': typeof FeaturesRoute
+  '/gsc-connect': typeof GscConnectRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sample-report': typeof SampleReportRoute
@@ -283,6 +307,8 @@ export interface FileRoutesByTo {
   '/audits': typeof AuthenticatedAuditsIndexRoute
   '/verify': typeof AuthenticatedVerifyIndexRoute
   '/website-audits': typeof AuthenticatedWebsiteAuditsIndexRoute
+  '/api/google/search-console/callback': typeof ApiGoogleSearchConsoleCallbackRoute
+  '/api/google/search-console/connect': typeof ApiGoogleSearchConsoleConnectRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -295,6 +321,7 @@ export interface FileRoutesById {
   '/cookies': typeof CookiesRoute
   '/faq': typeof FaqRoute
   '/features': typeof FeaturesRoute
+  '/gsc-connect': typeof GscConnectRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sample-report': typeof SampleReportRoute
@@ -319,6 +346,8 @@ export interface FileRoutesById {
   '/_authenticated/audits/': typeof AuthenticatedAuditsIndexRoute
   '/_authenticated/verify/': typeof AuthenticatedVerifyIndexRoute
   '/_authenticated/website-audits/': typeof AuthenticatedWebsiteAuditsIndexRoute
+  '/api/google/search-console/callback': typeof ApiGoogleSearchConsoleCallbackRoute
+  '/api/google/search-console/connect': typeof ApiGoogleSearchConsoleConnectRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -331,6 +360,7 @@ export interface FileRouteTypes {
     | '/cookies'
     | '/faq'
     | '/features'
+    | '/gsc-connect'
     | '/privacy'
     | '/reset-password'
     | '/sample-report'
@@ -355,6 +385,8 @@ export interface FileRouteTypes {
     | '/audits/'
     | '/verify/'
     | '/website-audits/'
+    | '/api/google/search-console/callback'
+    | '/api/google/search-console/connect'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -365,6 +397,7 @@ export interface FileRouteTypes {
     | '/cookies'
     | '/faq'
     | '/features'
+    | '/gsc-connect'
     | '/privacy'
     | '/reset-password'
     | '/sample-report'
@@ -388,6 +421,8 @@ export interface FileRouteTypes {
     | '/audits'
     | '/verify'
     | '/website-audits'
+    | '/api/google/search-console/callback'
+    | '/api/google/search-console/connect'
   id:
     | '__root__'
     | '/'
@@ -399,6 +434,7 @@ export interface FileRouteTypes {
     | '/cookies'
     | '/faq'
     | '/features'
+    | '/gsc-connect'
     | '/privacy'
     | '/reset-password'
     | '/sample-report'
@@ -423,6 +459,8 @@ export interface FileRouteTypes {
     | '/_authenticated/audits/'
     | '/_authenticated/verify/'
     | '/_authenticated/website-audits/'
+    | '/api/google/search-console/callback'
+    | '/api/google/search-console/connect'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -435,6 +473,7 @@ export interface RootRouteChildren {
   CookiesRoute: typeof CookiesRoute
   FaqRoute: typeof FaqRoute
   FeaturesRoute: typeof FeaturesRoute
+  GscConnectRoute: typeof GscConnectRoute
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SampleReportRoute: typeof SampleReportRoute
@@ -442,6 +481,8 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   GuidesSlugRoute: typeof GuidesSlugRoute
   GuidesIndexRoute: typeof GuidesIndexRoute
+  ApiGoogleSearchConsoleCallbackRoute: typeof ApiGoogleSearchConsoleCallbackRoute
+  ApiGoogleSearchConsoleConnectRoute: typeof ApiGoogleSearchConsoleConnectRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -507,6 +548,13 @@ declare module '@tanstack/react-router' {
       path: '/features'
       fullPath: '/features'
       preLoaderRoute: typeof FeaturesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gsc-connect': {
+      id: '/gsc-connect'
+      path: '/gsc-connect'
+      fullPath: '/gsc-connect'
+      preLoaderRoute: typeof GscConnectRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -677,6 +725,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWebsiteAuditsAuditIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/google/search-console/callback': {
+      id: '/api/google/search-console/callback'
+      path: '/api/google/search-console/callback'
+      fullPath: '/api/google/search-console/callback'
+      preLoaderRoute: typeof ApiGoogleSearchConsoleCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/google/search-console/connect': {
+      id: '/api/google/search-console/connect'
+      path: '/api/google/search-console/connect'
+      fullPath: '/api/google/search-console/connect'
+      preLoaderRoute: typeof ApiGoogleSearchConsoleConnectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -744,6 +806,7 @@ const rootRouteChildren: RootRouteChildren = {
   CookiesRoute: CookiesRoute,
   FaqRoute: FaqRoute,
   FeaturesRoute: FeaturesRoute,
+  GscConnectRoute: GscConnectRoute,
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SampleReportRoute: SampleReportRoute,
@@ -751,6 +814,8 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   GuidesSlugRoute: GuidesSlugRoute,
   GuidesIndexRoute: GuidesIndexRoute,
+  ApiGoogleSearchConsoleCallbackRoute: ApiGoogleSearchConsoleCallbackRoute,
+  ApiGoogleSearchConsoleConnectRoute: ApiGoogleSearchConsoleConnectRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
