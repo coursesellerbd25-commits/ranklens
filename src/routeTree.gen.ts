@@ -45,6 +45,7 @@ import { Route as AuthenticatedWebsiteAuditsIndexRouteImport } from './routes/_a
 import { Route as AuthenticatedWebsiteAuditsAuditIdRouteImport } from './routes/_authenticated/website-audits.$auditId'
 import { Route as ApiGoogleSearchConsoleCallbackRouteImport } from './routes/api/google/search-console/callback'
 import { Route as ApiGoogleSearchConsoleConnectRouteImport } from './routes/api/google/search-console/connect'
+import { Route as ApiGoogleSearchConsolePerformanceRouteImport } from './routes/api/google/search-console/performance'
 import { Route as ApiGoogleSearchConsolePropertiesRouteImport } from './routes/api/google/search-console/properties'
 
 const IndexRoute = IndexRouteImport.update({
@@ -237,6 +238,12 @@ const ApiGoogleSearchConsoleConnectRoute =
     path: '/api/google/search-console/connect',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiGoogleSearchConsolePerformanceRoute =
+  ApiGoogleSearchConsolePerformanceRouteImport.update({
+    id: '/api/google/search-console/performance',
+    path: '/api/google/search-console/performance',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiGoogleSearchConsolePropertiesRoute =
   ApiGoogleSearchConsolePropertiesRouteImport.update({
     id: '/api/google/search-console/properties',
@@ -280,6 +287,7 @@ export interface FileRoutesByFullPath {
   '/website-audits/': typeof AuthenticatedWebsiteAuditsIndexRoute
   '/api/google/search-console/callback': typeof ApiGoogleSearchConsoleCallbackRoute
   '/api/google/search-console/connect': typeof ApiGoogleSearchConsoleConnectRoute
+  '/api/google/search-console/performance': typeof ApiGoogleSearchConsolePerformanceRoute
   '/api/google/search-console/properties': typeof ApiGoogleSearchConsolePropertiesRoute
 }
 export interface FileRoutesByTo {
@@ -317,6 +325,7 @@ export interface FileRoutesByTo {
   '/website-audits': typeof AuthenticatedWebsiteAuditsIndexRoute
   '/api/google/search-console/callback': typeof ApiGoogleSearchConsoleCallbackRoute
   '/api/google/search-console/connect': typeof ApiGoogleSearchConsoleConnectRoute
+  '/api/google/search-console/performance': typeof ApiGoogleSearchConsolePerformanceRoute
   '/api/google/search-console/properties': typeof ApiGoogleSearchConsolePropertiesRoute
 }
 export interface FileRoutesById {
@@ -357,6 +366,7 @@ export interface FileRoutesById {
   '/_authenticated/website-audits/': typeof AuthenticatedWebsiteAuditsIndexRoute
   '/api/google/search-console/callback': typeof ApiGoogleSearchConsoleCallbackRoute
   '/api/google/search-console/connect': typeof ApiGoogleSearchConsoleConnectRoute
+  '/api/google/search-console/performance': typeof ApiGoogleSearchConsolePerformanceRoute
   '/api/google/search-console/properties': typeof ApiGoogleSearchConsolePropertiesRoute
 }
 export interface FileRouteTypes {
@@ -397,6 +407,7 @@ export interface FileRouteTypes {
     | '/website-audits/'
     | '/api/google/search-console/callback'
     | '/api/google/search-console/connect'
+    | '/api/google/search-console/performance'
     | '/api/google/search-console/properties'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -434,6 +445,7 @@ export interface FileRouteTypes {
     | '/website-audits'
     | '/api/google/search-console/callback'
     | '/api/google/search-console/connect'
+    | '/api/google/search-console/performance'
     | '/api/google/search-console/properties'
   id:
     | '__root__'
@@ -473,6 +485,7 @@ export interface FileRouteTypes {
     | '/_authenticated/website-audits/'
     | '/api/google/search-console/callback'
     | '/api/google/search-console/connect'
+    | '/api/google/search-console/performance'
     | '/api/google/search-console/properties'
   fileRoutesById: FileRoutesById
 }
@@ -496,6 +509,7 @@ export interface RootRouteChildren {
   GuidesIndexRoute: typeof GuidesIndexRoute
   ApiGoogleSearchConsoleCallbackRoute: typeof ApiGoogleSearchConsoleCallbackRoute
   ApiGoogleSearchConsoleConnectRoute: typeof ApiGoogleSearchConsoleConnectRoute
+  ApiGoogleSearchConsolePerformanceRoute: typeof ApiGoogleSearchConsolePerformanceRoute
   ApiGoogleSearchConsolePropertiesRoute: typeof ApiGoogleSearchConsolePropertiesRoute
 }
 
@@ -753,6 +767,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiGoogleSearchConsoleConnectRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/google/search-console/performance': {
+      id: '/api/google/search-console/performance'
+      path: '/api/google/search-console/performance'
+      fullPath: '/api/google/search-console/performance'
+      preLoaderRoute: typeof ApiGoogleSearchConsolePerformanceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/google/search-console/properties': {
       id: '/api/google/search-console/properties'
       path: '/api/google/search-console/properties'
@@ -837,6 +858,8 @@ const rootRouteChildren: RootRouteChildren = {
   GuidesIndexRoute: GuidesIndexRoute,
   ApiGoogleSearchConsoleCallbackRoute: ApiGoogleSearchConsoleCallbackRoute,
   ApiGoogleSearchConsoleConnectRoute: ApiGoogleSearchConsoleConnectRoute,
+  ApiGoogleSearchConsolePerformanceRoute:
+    ApiGoogleSearchConsolePerformanceRoute,
   ApiGoogleSearchConsolePropertiesRoute: ApiGoogleSearchConsolePropertiesRoute,
 }
 export const routeTree = rootRouteImport
