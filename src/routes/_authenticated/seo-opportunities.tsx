@@ -10,7 +10,7 @@ import {
   Globe,
   Loader2,
 } from "lucide-react";
-
+import { AppShell } from "@/components/app/AppShell";
 import { supabase } from "@/integrations/supabase/client";
 
 import { analyzeOpportunities } from "@/lib/seo-opportunities/analyze";
@@ -407,6 +407,10 @@ function SeoOpportunitiesPage() {
   );
 
   return (
+  <AppShell
+    title="SEO Opportunities"
+    description="Discover actionable SEO improvements using Google Search Console data."
+  >
     <div className="space-y-6 p-4 md:p-6">
       {/* Page header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -751,5 +755,6 @@ function SeoOpportunitiesPage() {
         </>
       )}
     </div>
+    </AppShell>
   );
 }
