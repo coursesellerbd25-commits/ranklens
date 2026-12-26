@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { decryptToken } from "@/lib/google-search-console/token-encryption.server";
 
@@ -91,18 +90,15 @@ export const Route = createFileRoute(
             );
           }
 
-          // 3. Set default date range
           const defaultRange = getDefaultDateRange();
 
           const start = body?.startDate ?? defaultRange.startDate;
           const end = body?.endDate ?? defaultRange.endDate;
 
-          // 4. Validate date format
+          // 3. Validate dates
           if (!isValidDate(start) || !isValidDate(end)) {
             return Response.json(
-              {
-                error: "Invalid date format. Use YYYY-MM-DD.",
-              },
+              { error: "Invalid date format. Use YYYY-MM-DD." },
               { status: 400 }
             );
           }
@@ -110,25 +106,23 @@ export const Route = createFileRoute(
           if (start > end) {
             return Response.json(
               {
-                error: "Start date must be before or equal to end date.",
+                error:
+                  "Start date must be before or equal to end date.",
               },
               { status: 400 }
             );
           }
 
-          // Avoid requesting the most recent 3 days
-          const latestAvailableDate = defaultRange.endDate;
-
-          if (end > latestAvailableDate) {
+          if (end > defaultRange.endDate) {
             return Response.json(
               {
-                error: `End date cannot be later than ${latestAvailableDate}.`,
+                error:
+                  `End date cannot be later than ${defaultRange.endDate}.`,
               },
               { status: 400 }
             );
           }
 
-          // Calculate inclusive number of days
           const totalDays =
             Math.floor(
               (
@@ -137,17 +131,14 @@ export const Route = createFileRoute(
               ) / 86400000
             ) + 1;
 
-          // Limit requests to approximately 16 months
           if (totalDays > 480) {
             return Response.json(
-              {
-                error: "Date range cannot exceed 480 days.",
-              },
+              { error: "Date range cannot exceed 480 days." },
               { status: 400 }
             );
           }
 
-          // 5. Get encrypted Google credentials
+          // 4. Retrieve encrypted Google credentials
           const { data: connection, error: connectionError } =
             await supabaseAdmin
               .from("google_search_console_connections")
@@ -172,12 +163,11 @@ export const Route = createFileRoute(
             );
           }
 
-          // 6. Decrypt refresh token
+          // 5. Refresh Google access token
           const refreshToken = decryptToken(
             connection.encrypted_refresh_token
           );
 
-          // 7. Generate fresh Google access token
           const tokenResponse = await fetch(
             "https://oauth2.googleapis.com/token",
             {
@@ -215,7 +205,7 @@ export const Route = createFileRoute(
             "Content-Type": "application/json",
           };
 
-          // 8. Verify property access
+          // 6. Verify property access
           const sitesResponse = await fetch(
             "https://www.googleapis.com/webmasters/v3/sites",
             {
@@ -249,12 +239,11 @@ export const Route = createFileRoute(
             );
           }
 
-          // 9. Google Search Analytics endpoint
+          // 7. Google Search Analytics endpoint
           const endpoint =
             `https://www.googleapis.com/webmasters/v3/sites/` +
             `${encodeURIComponent(siteUrl)}/searchAnalytics/query`;
 
-          // 10. Reusable Google query function
           async function querySearchAnalytics(
             dimensions: string[],
             rowLimit: number
@@ -283,18 +272,27 @@ export const Route = createFileRoute(
             return data.rows ?? [];
           }
 
-          // 11. Retrieve all performance datasets
-          const [totals, queries, pages, daily] =
-            await Promise.all([
-              querySearchAnalytics([], 1),
-              querySearchAnalytics(["query"], 10),
-              querySearchAnalytics(["page"], 10),
-              querySearchAnalytics(["date"], totalDays),
-            ]);
+          // 8. Retrieve performance and opportunity datasets
+          const [
+            totals,
+            queries,
+            pages,
+            daily,
+            opportunityQueries,
+            opportunityPages,
+          ] = await Promise.all([
+            querySearchAnalytics([], 1),
+            querySearchAnalytics(["query"], 10),
+            querySearchAnalytics(["page"], 10),
+            querySearchAnalytics(["date"], totalDays),
+
+            // Larger datasets for SEO opportunity analysis
+            querySearchAnalytics(["query"], 1000),
+            querySearchAnalytics(["page"], 1000),
+          ]);
 
           const summary = totals[0];
 
-          // Sort daily data chronologically
           const dailyPerformance = daily
             .map((row) => ({
               date: row.keys?.[0] ?? "",
@@ -305,11 +303,10 @@ export const Route = createFileRoute(
             }))
             .sort((a, b) => a.date.localeCompare(b.date));
 
-          // 12. Return performance report
+          // 9. Return performance report
           return Response.json(
             {
               success: true,
-
               siteUrl,
 
               dateRange: {
@@ -324,6 +321,7 @@ export const Route = createFileRoute(
                 position: summary?.position ?? null,
               },
 
+              // Existing dashboard data
               topQueries: queries.map((row) => ({
                 query: row.keys?.[0] ?? "",
                 clicks: row.clicks,
@@ -341,6 +339,10 @@ export const Route = createFileRoute(
               })),
 
               dailyPerformance,
+
+              // New SEO opportunity datasets
+              opportunityQueries,
+              opportunityPages,
             },
             {
               headers: {

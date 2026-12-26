@@ -28,6 +28,7 @@ import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedLocationsRouteImport } from './routes/_authenticated/locations'
 import { Route as AuthenticatedSearchConsoleRouteImport } from './routes/_authenticated/search-console'
+import { Route as AuthenticatedSeoOpportunitiesRouteImport } from './routes/_authenticated/seo-opportunities'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as GuidesIndexRouteImport } from './routes/guides.index'
 import { Route as GuidesSlugRouteImport } from './routes/guides.$slug'
@@ -142,6 +143,12 @@ const AuthenticatedSearchConsoleRoute =
   AuthenticatedSearchConsoleRouteImport.update({
     id: '/search-console',
     path: '/search-console',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedSeoOpportunitiesRoute =
+  AuthenticatedSeoOpportunitiesRouteImport.update({
+    id: '/seo-opportunities',
+    path: '/seo-opportunities',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
@@ -277,6 +284,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/locations': typeof AuthenticatedLocationsRoute
   '/search-console': typeof AuthenticatedSearchConsoleRoute
+  '/seo-opportunities': typeof AuthenticatedSeoOpportunitiesRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/guides/$slug': typeof GuidesSlugRoute
   '/guides/': typeof GuidesIndexRoute
@@ -316,6 +324,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/locations': typeof AuthenticatedLocationsRoute
   '/search-console': typeof AuthenticatedSearchConsoleRoute
+  '/seo-opportunities': typeof AuthenticatedSeoOpportunitiesRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/guides/$slug': typeof GuidesSlugRoute
   '/guides': typeof GuidesIndexRoute
@@ -358,6 +367,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/locations': typeof AuthenticatedLocationsRoute
   '/_authenticated/search-console': typeof AuthenticatedSearchConsoleRoute
+  '/_authenticated/seo-opportunities': typeof AuthenticatedSeoOpportunitiesRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/guides/$slug': typeof GuidesSlugRoute
   '/guides/': typeof GuidesIndexRoute
@@ -400,6 +410,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/locations'
     | '/search-console'
+    | '/seo-opportunities'
     | '/settings'
     | '/guides/$slug'
     | '/guides/'
@@ -439,6 +450,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/locations'
     | '/search-console'
+    | '/seo-opportunities'
     | '/settings'
     | '/guides/$slug'
     | '/guides'
@@ -480,6 +492,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/locations'
     | '/_authenticated/search-console'
+    | '/_authenticated/seo-opportunities'
     | '/_authenticated/settings'
     | '/guides/$slug'
     | '/guides/'
@@ -661,6 +674,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSearchConsoleRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/seo-opportunities': {
+      id: '/_authenticated/seo-opportunities'
+      path: '/seo-opportunities'
+      fullPath: '/seo-opportunities'
+      preLoaderRoute: typeof AuthenticatedSeoOpportunitiesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/settings': {
       id: '/_authenticated/settings'
       path: '/settings'
@@ -826,6 +846,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedLocationsRoute: typeof AuthenticatedLocationsRoute
   AuthenticatedSearchConsoleRoute: typeof AuthenticatedSearchConsoleRoute
+  AuthenticatedSeoOpportunitiesRoute: typeof AuthenticatedSeoOpportunitiesRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedAuditNewRoute: typeof AuthenticatedAuditNewRoute
   AuthenticatedAuditsAuditIdRoute: typeof AuthenticatedAuditsAuditIdRoute
@@ -843,6 +864,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedLocationsRoute: AuthenticatedLocationsRoute,
   AuthenticatedSearchConsoleRoute: AuthenticatedSearchConsoleRoute,
+  AuthenticatedSeoOpportunitiesRoute: AuthenticatedSeoOpportunitiesRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedAuditNewRoute: AuthenticatedAuditNewRoute,
   AuthenticatedAuditsAuditIdRoute: AuthenticatedAuditsAuditIdRoute,
