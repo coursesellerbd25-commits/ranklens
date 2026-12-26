@@ -15,6 +15,38 @@ type SearchResponse = {
   rows?: SearchRow[];
 };
 
+function formatDate(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+function isValidDate(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+
+  const date = new Date(`${value}T00:00:00.000Z`);
+
+  return (
+    !Number.isNaN(date.getTime()) &&
+    formatDate(date) === value
+  );
+}
+
+function getDefaultDateRange() {
+  const endDate = new Date();
+  endDate.setUTCDate(endDate.getUTCDate() - 3);
+
+  const startDate = new Date(endDate);
+  startDate.setUTCDate(startDate.getUTCDate() - 27);
+
+  return {
+    startDate: formatDate(startDate),
+    endDate: formatDate(endDate),
+  };
+}
+
 export const Route = createFileRoute(
   "/api/google/search-console/performance"
 )({
@@ -23,7 +55,8 @@ export const Route = createFileRoute(
       POST: async ({ request }) => {
         try {
           // 1. Authenticate RankLens user
-          const authHeader = request.headers.get("Authorization");
+          const authHeader =
+            request.headers.get("Authorization");
 
           if (!authHeader?.startsWith("Bearer ")) {
             return Response.json(
@@ -46,8 +79,9 @@ export const Route = createFileRoute(
             );
           }
 
-          // 2. Read selected property
+          // 2. Read selected property and date range
           const body = await request.json().catch(() => null);
+
           const siteUrl = body?.siteUrl;
 
           if (typeof siteUrl !== "string" || !siteUrl.trim()) {
@@ -57,7 +91,63 @@ export const Route = createFileRoute(
             );
           }
 
-          // 3. Get encrypted Google credentials
+          // 3. Set default date range
+          const defaultRange = getDefaultDateRange();
+
+          const start = body?.startDate ?? defaultRange.startDate;
+          const end = body?.endDate ?? defaultRange.endDate;
+
+          // 4. Validate date format
+          if (!isValidDate(start) || !isValidDate(end)) {
+            return Response.json(
+              {
+                error: "Invalid date format. Use YYYY-MM-DD.",
+              },
+              { status: 400 }
+            );
+          }
+
+          if (start > end) {
+            return Response.json(
+              {
+                error: "Start date must be before or equal to end date.",
+              },
+              { status: 400 }
+            );
+          }
+
+          // Avoid requesting the most recent 3 days
+          const latestAvailableDate = defaultRange.endDate;
+
+          if (end > latestAvailableDate) {
+            return Response.json(
+              {
+                error: `End date cannot be later than ${latestAvailableDate}.`,
+              },
+              { status: 400 }
+            );
+          }
+
+          // Calculate inclusive number of days
+          const totalDays =
+            Math.floor(
+              (
+                new Date(`${end}T00:00:00Z`).getTime() -
+                new Date(`${start}T00:00:00Z`).getTime()
+              ) / 86400000
+            ) + 1;
+
+          // Limit requests to approximately 16 months
+          if (totalDays > 480) {
+            return Response.json(
+              {
+                error: "Date range cannot exceed 480 days.",
+              },
+              { status: 400 }
+            );
+          }
+
+          // 5. Get encrypted Google credentials
           const { data: connection, error: connectionError } =
             await supabaseAdmin
               .from("google_search_console_connections")
@@ -82,12 +172,12 @@ export const Route = createFileRoute(
             );
           }
 
-          // 4. Decrypt refresh token
+          // 6. Decrypt refresh token
           const refreshToken = decryptToken(
             connection.encrypted_refresh_token
           );
 
-          // 5. Generate fresh Google access token
+          // 7. Generate fresh Google access token
           const tokenResponse = await fetch(
             "https://oauth2.googleapis.com/token",
             {
@@ -125,7 +215,7 @@ export const Route = createFileRoute(
             "Content-Type": "application/json",
           };
 
-          // 6. Verify property belongs to connected account
+          // 8. Verify property access
           const sitesResponse = await fetch(
             "https://www.googleapis.com/webmasters/v3/sites",
             {
@@ -144,7 +234,10 @@ export const Route = createFileRoute(
           const sites = await sitesResponse.json();
 
           const property = (sites.siteEntry ?? []).find(
-            (site: { siteUrl: string; permissionLevel: string }) =>
+            (site: {
+              siteUrl: string;
+              permissionLevel: string;
+            }) =>
               site.siteUrl === siteUrl &&
               site.permissionLevel !== "siteUnverifiedUser"
           );
@@ -156,22 +249,12 @@ export const Route = createFileRoute(
             );
           }
 
-          // 7. Set date range
-          // Last 28 days, excluding the most recent 3 days
-          const endDate = new Date();
-          endDate.setUTCDate(endDate.getUTCDate() - 3);
-
-          const startDate = new Date(endDate);
-          startDate.setUTCDate(startDate.getUTCDate() - 27);
-
-          const start = startDate.toISOString().slice(0, 10);
-          const end = endDate.toISOString().slice(0, 10);
-
+          // 9. Google Search Analytics endpoint
           const endpoint =
             `https://www.googleapis.com/webmasters/v3/sites/` +
             `${encodeURIComponent(siteUrl)}/searchAnalytics/query`;
 
-          // 8. Reusable Google query function
+          // 10. Reusable Google query function
           async function querySearchAnalytics(
             dimensions: string[],
             rowLimit: number
@@ -200,18 +283,29 @@ export const Route = createFileRoute(
             return data.rows ?? [];
           }
 
-          // 9. Retrieve all performance datasets
+          // 11. Retrieve all performance datasets
           const [totals, queries, pages, daily] =
             await Promise.all([
               querySearchAnalytics([], 1),
               querySearchAnalytics(["query"], 10),
               querySearchAnalytics(["page"], 10),
-              querySearchAnalytics(["date"], 28),
+              querySearchAnalytics(["date"], totalDays),
             ]);
 
           const summary = totals[0];
 
-          // 10. Return performance report
+          // Sort daily data chronologically
+          const dailyPerformance = daily
+            .map((row) => ({
+              date: row.keys?.[0] ?? "",
+              clicks: row.clicks,
+              impressions: row.impressions,
+              ctr: row.ctr,
+              position: row.position,
+            }))
+            .sort((a, b) => a.date.localeCompare(b.date));
+
+          // 12. Return performance report
           return Response.json(
             {
               success: true,
@@ -246,13 +340,7 @@ export const Route = createFileRoute(
                 position: row.position,
               })),
 
-              dailyPerformance: daily.map((row) => ({
-                date: row.keys?.[0] ?? "",
-                clicks: row.clicks,
-                impressions: row.impressions,
-                ctr: row.ctr,
-                position: row.position,
-              })),
+              dailyPerformance,
             },
             {
               headers: {
