@@ -1,3 +1,4 @@
+
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
@@ -16,6 +17,7 @@ import {
   BarChart3,
   ExternalLink,
   RefreshCw,
+  CalendarDays,
 } from "lucide-react";
 
 import {
@@ -58,25 +60,115 @@ export const Route = createFileRoute(
 });
 
 // ==========================================
-// Date and number formatting
+// Date range types
+// ==========================================
+
+type DateRangePreset =
+  | "last7"
+  | "last28"
+  | "last90"
+  | "thisMonth"
+  | "lastMonth"
+  | "custom";
+
+type DateRange = {
+  startDate: string;
+  endDate: string;
+};
+
+// ==========================================
+// Date helpers
 // ==========================================
 
 function formatDate(date: Date): string {
-  return date.toISOString().slice(0, 10);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
 }
 
-function getDefaultDateRange() {
-  const end = new Date();
-  end.setUTCDate(end.getUTCDate() - 1);
+function getYesterday(): Date {
+  const date = new Date();
+  date.setHours(0, 0, 0, 0);
+  date.setDate(date.getDate() - 1);
 
-  const start = new Date(end);
-  start.setUTCDate(start.getUTCDate() - 27);
-
-  return {
-    startDate: formatDate(start),
-    endDate: formatDate(end),
-  };
+  return date;
 }
+
+function getDateRange(preset: DateRangePreset): DateRange {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const yesterday = getYesterday();
+
+  switch (preset) {
+    case "last7":
+    case "last28":
+    case "last90": {
+      const days =
+        preset === "last7"
+          ? 7
+          : preset === "last28"
+            ? 28
+            : 90;
+
+      const start = new Date(yesterday);
+      start.setDate(start.getDate() - (days - 1));
+
+      return {
+        startDate: formatDate(start),
+        endDate: formatDate(yesterday),
+      };
+    }
+
+    case "thisMonth": {
+      const start = new Date(
+        today.getFullYear(),
+        today.getMonth(),
+        1
+      );
+
+      // On the first day of a month, use today as the end date.
+      const end =
+        yesterday < start ? today : yesterday;
+
+      return {
+        startDate: formatDate(start),
+        endDate: formatDate(end),
+      };
+    }
+
+    case "lastMonth": {
+      const start = new Date(
+        today.getFullYear(),
+        today.getMonth() - 1,
+        1
+      );
+
+      const end = new Date(
+        today.getFullYear(),
+        today.getMonth(),
+        0
+      );
+
+      return {
+        startDate: formatDate(start),
+        endDate: formatDate(end),
+      };
+    }
+
+    case "custom":
+      return {
+        startDate: formatDate(yesterday),
+        endDate: formatDate(yesterday),
+      };
+  }
+}
+
+// ==========================================
+// Number and date formatting
+// ==========================================
 
 function formatNumber(value: number): string {
   return Number(value ?? 0).toLocaleString();
@@ -100,6 +192,19 @@ function formatDuration(value: number): string {
 
 function formatChartDate(value: string): string {
   return value.slice(5);
+}
+
+function getPresetLabel(preset: DateRangePreset): string {
+  const labels: Record<DateRangePreset, string> = {
+    last7: "Last 7 days",
+    last28: "Last 28 days",
+    last90: "Last 90 days",
+    thisMonth: "This month",
+    lastMonth: "Last month",
+    custom: "Custom date range",
+  };
+
+  return labels[preset];
 }
 
 // ==========================================
@@ -163,7 +268,9 @@ async function requestGA4(
 // ==========================================
 
 function GoogleAnalyticsPage() {
-  const [defaultRange] = useState(getDefaultDateRange);
+  const [initialRange] = useState(
+    () => getDateRange("last28")
+  );
 
   const [properties, setProperties] = useState<
     GoogleAnalyticsProperty[]
@@ -176,12 +283,15 @@ function GoogleAnalyticsPage() {
     useState<GoogleAnalyticsReportResponse | null>(null);
 
   const [startDate, setStartDate] = useState(
-    defaultRange.startDate
+    initialRange.startDate
   );
 
   const [endDate, setEndDate] = useState(
-    defaultRange.endDate
+    initialRange.endDate
   );
+
+  const [dateRangePreset, setDateRangePreset] =
+    useState<DateRangePreset>("last28");
 
   const [loadingProperties, setLoadingProperties] =
     useState(false);
@@ -232,7 +342,6 @@ function GoogleAnalyticsPage() {
           property.propertyId === savedPropertyId
       );
 
-      // Restore the property previously saved in Supabase.
       setSelectedProperty(
         savedProperty?.propertyId ?? ""
       );
@@ -284,12 +393,9 @@ function GoogleAnalyticsPage() {
       );
 
       setNotice(
-        `GA4 property saved: ${
-          data.selectedProperty.propertyName
-        }`
+        `GA4 property saved: ${data.selectedProperty.propertyName}`
       );
     } catch (err) {
-      // Restore the previous selection if saving fails.
       setSelectedProperty(previousProperty);
 
       setError(
@@ -339,13 +445,21 @@ function GoogleAnalyticsPage() {
   // Generate GA4 report
   // ==========================================
 
-  async function loadReport() {
-    if (!selectedProperty) {
+  async function loadReport(
+    propertyId = selectedProperty,
+    reportStartDate = startDate,
+    reportEndDate = endDate
+  ) {
+    if (!propertyId) {
       setError("Select a GA4 property first.");
       return;
     }
 
-    if (!startDate || !endDate || startDate > endDate) {
+    if (
+      !reportStartDate ||
+      !reportEndDate ||
+      reportStartDate > reportEndDate
+    ) {
       setError("Select a valid reporting date range.");
       return;
     }
@@ -360,9 +474,9 @@ function GoogleAnalyticsPage() {
         "reports",
         "POST",
         {
-          propertyId: selectedProperty,
-          startDate,
-          endDate,
+          propertyId,
+          startDate: reportStartDate,
+          endDate: reportEndDate,
         }
       );
 
@@ -379,6 +493,38 @@ function GoogleAnalyticsPage() {
   }
 
   // ==========================================
+  // Apply preset date range
+  // ==========================================
+
+  async function applyDateRange(
+    preset: DateRangePreset
+  ) {
+    setDateRangePreset(preset);
+    setError("");
+    setNotice("");
+    setReport(null);
+
+    // Custom dates are selected manually.
+    if (preset === "custom") {
+      return;
+    }
+
+    const range = getDateRange(preset);
+
+    setStartDate(range.startDate);
+    setEndDate(range.endDate);
+
+    // Automatically reload the report.
+    if (selectedProperty) {
+      await loadReport(
+        selectedProperty,
+        range.startDate,
+        range.endDate
+      );
+    }
+  }
+
+  // ==========================================
   // Handle OAuth callback and restore connection
   // ==========================================
 
@@ -389,7 +535,6 @@ function GoogleAnalyticsPage() {
 
     const status = params.get("ga4");
 
-    // Automatically load properties on page opening.
     if (!status) {
       void loadProperties();
       return;
@@ -428,7 +573,6 @@ function GoogleAnalyticsPage() {
       );
     }
 
-    // Remove OAuth callback parameters from the URL.
     window.history.replaceState(
       {},
       document.title,
@@ -472,9 +616,7 @@ function GoogleAnalyticsPage() {
     >
       <div className="space-y-6">
 
-        {/* =====================================
-            Google Analytics connection
-        ===================================== */}
+        {/* Google Analytics connection */}
 
         <Card>
           <CardContent className="flex flex-col justify-between gap-4 p-5 md:flex-row md:items-center">
@@ -523,9 +665,7 @@ function GoogleAnalyticsPage() {
           </CardContent>
         </Card>
 
-        {/* =====================================
-            Success notification
-        ===================================== */}
+        {/* Success notification */}
 
         {notice && (
           <div
@@ -536,9 +676,7 @@ function GoogleAnalyticsPage() {
           </div>
         )}
 
-        {/* =====================================
-            Error notification
-        ===================================== */}
+        {/* Error notification */}
 
         {error && (
           <div
@@ -549,9 +687,7 @@ function GoogleAnalyticsPage() {
           </div>
         )}
 
-        {/* =====================================
-            GA4 property selection
-        ===================================== */}
+        {/* GA4 property selection */}
 
         <Card>
           <CardHeader>
@@ -613,116 +749,194 @@ function GoogleAnalyticsPage() {
               </p>
             )}
 
-            {!selectedProperty &&
-              properties.length > 0 && (
-                <p className="text-sm text-muted-foreground">
-                  Select a property to save it and generate
-                  analytics reports.
-                </p>
-              )}
+            {!selectedProperty && properties.length > 0 && (
+              <p className="text-sm text-muted-foreground">
+                Select a property to save it and generate
+                analytics reports.
+              </p>
+            )}
           </CardContent>
         </Card>
 
-        {/* =====================================
-            No properties found
-        ===================================== */}
+        {/* No properties found */}
 
-        {propertiesLoaded &&
-          properties.length === 0 && (
-            <EmptyState
-              title="No GA4 properties found"
-              description="Make sure your Google account has access to a Google Analytics 4 property."
-              action={
-                <Button
-                  variant="outline"
-                  onClick={() =>
-                    window.open(
-                      "https://analytics.google.com/",
-                      "_blank",
-                      "noopener,noreferrer"
-                    )
-                  }
-                >
-                  Open Google Analytics
-                  <ExternalLink className="ml-2 h-4 w-4" />
-                </Button>
-              }
-            />
-          )}
+        {propertiesLoaded && properties.length === 0 && (
+          <EmptyState
+            title="No GA4 properties found"
+            description="Make sure your Google account has access to a Google Analytics 4 property."
+            action={
+              <Button
+                variant="outline"
+                onClick={() =>
+                  window.open(
+                    "https://analytics.google.com/",
+                    "_blank",
+                    "noopener,noreferrer"
+                  )
+                }
+              >
+                Open Google Analytics
+                <ExternalLink className="ml-2 h-4 w-4" />
+              </Button>
+            }
+          />
+        )}
 
-        {/* =====================================
-            Report date range
-        ===================================== */}
+        {/* Report date range */}
 
         {properties.length > 0 && (
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">
-                Report date range
-              </CardTitle>
+              <div className="flex items-center gap-2">
+                <CalendarDays className="h-5 w-5 text-muted-foreground" />
+
+                <CardTitle className="text-base">
+                  Report date range
+                </CardTitle>
+              </div>
             </CardHeader>
 
-            <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-end">
-              <div className="flex-1 space-y-2">
+            <CardContent className="space-y-5">
+
+              {/* Preset selector */}
+
+              <div className="space-y-2">
                 <label
-                  htmlFor="ga4-start-date"
+                  htmlFor="ga4-date-preset"
                   className="text-sm font-medium"
                 >
-                  Start date
+                  Quick date range
                 </label>
 
-                <input
-                  id="ga4-start-date"
-                  type="date"
-                  value={startDate}
-                  max={endDate}
+                <select
+                  id="ga4-date-preset"
+                  value={dateRangePreset}
                   onChange={(event) => {
-                    setStartDate(event.target.value);
-                    setReport(null);
+                    void applyDateRange(
+                      event.target.value as DateRangePreset
+                    );
                   }}
                   disabled={busy}
-                  className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-                />
-              </div>
-
-              <div className="flex-1 space-y-2">
-                <label
-                  htmlFor="ga4-end-date"
-                  className="text-sm font-medium"
+                  className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm sm:max-w-sm"
                 >
-                  End date
-                </label>
+                  <option value="last7">
+                    Last 7 days
+                  </option>
 
-                <input
-                  id="ga4-end-date"
-                  type="date"
-                  value={endDate}
-                  min={startDate}
-                  max={formatDate(new Date())}
-                  onChange={(event) => {
-                    setEndDate(event.target.value);
-                    setReport(null);
-                  }}
-                  disabled={busy}
-                  className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-                />
+                  <option value="last28">
+                    Last 28 days
+                  </option>
+
+                  <option value="last90">
+                    Last 90 days
+                  </option>
+
+                  <option value="thisMonth">
+                    This month
+                  </option>
+
+                  <option value="lastMonth">
+                    Last month
+                  </option>
+
+                  <option value="custom">
+                    Custom date range
+                  </option>
+                </select>
+
+                <p className="text-xs text-muted-foreground">
+                  Preset selections automatically generate a
+                  new report. Custom dates require manual
+                  generation.
+                </p>
               </div>
 
-              <Button
-                onClick={loadReport}
-                disabled={!selectedProperty || busy}
-              >
-                {loadingReport
-                  ? "Loading report..."
-                  : "Generate report"}
-              </Button>
+              {/* Custom date fields */}
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <label
+                    htmlFor="ga4-start-date"
+                    className="text-sm font-medium"
+                  >
+                    Start date
+                  </label>
+
+                  <input
+                    id="ga4-start-date"
+                    type="date"
+                    value={startDate}
+                    max={endDate}
+                    onChange={(event) => {
+                      setStartDate(event.target.value);
+                      setDateRangePreset("custom");
+                      setReport(null);
+                      setError("");
+                    }}
+                    disabled={busy}
+                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label
+                    htmlFor="ga4-end-date"
+                    className="text-sm font-medium"
+                  >
+                    End date
+                  </label>
+
+                  <input
+                    id="ga4-end-date"
+                    type="date"
+                    value={endDate}
+                    min={startDate}
+                    max={formatDate(new Date())}
+                    onChange={(event) => {
+                      setEndDate(event.target.value);
+                      setDateRangePreset("custom");
+                      setReport(null);
+                      setError("");
+                    }}
+                    disabled={busy}
+                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  />
+                </div>
+              </div>
+
+              {/* Selected period and action */}
+
+              <div className="flex flex-col justify-between gap-3 border-t pt-4 sm:flex-row sm:items-center">
+                <div>
+                  <p className="text-sm font-medium">
+                    Selected reporting period
+                  </p>
+
+                  <p className="text-sm text-muted-foreground">
+                    {startDate} – {endDate}
+                  </p>
+                </div>
+
+                <Button
+                  onClick={() => void loadReport()}
+                  disabled={
+                    !selectedProperty ||
+                    busy ||
+                    !startDate ||
+                    !endDate ||
+                    startDate > endDate
+                  }
+                >
+                  {loadingReport
+                    ? "Loading report..."
+                    : "Generate report"}
+                </Button>
+              </div>
             </CardContent>
           </Card>
         )}
 
-        {/* =====================================
-            Initial empty state
-        ===================================== */}
+        {/* Initial empty state */}
 
         {!propertiesLoaded &&
           !loadingProperties &&
@@ -741,9 +955,7 @@ function GoogleAnalyticsPage() {
             />
           )}
 
-        {/* =====================================
-            Analytics report
-        ===================================== */}
+        {/* Analytics report */}
 
         {report && (
           <>
@@ -763,11 +975,17 @@ function GoogleAnalyticsPage() {
                 </p>
               </div>
 
-              <Badge variant="secondary">
-                {report.dateRange.startDate}
-                {" – "}
-                {report.dateRange.endDate}
-              </Badge>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="outline">
+                  {getPresetLabel(dateRangePreset)}
+                </Badge>
+
+                <Badge variant="secondary">
+                  {report.dateRange.startDate}
+                  {" – "}
+                  {report.dateRange.endDate}
+                </Badge>
+              </div>
             </div>
 
             {/* Primary metrics */}
@@ -808,7 +1026,7 @@ function GoogleAnalyticsPage() {
 
             {/* Engagement metrics */}
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <StatCard
                 label="Engagement rate"
                 value={formatPercentage(
@@ -840,9 +1058,7 @@ function GoogleAnalyticsPage() {
               />
             </div>
 
-            {/* =================================
-                Daily traffic chart
-            ================================= */}
+            {/* Daily traffic chart */}
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between">
@@ -935,9 +1151,7 @@ function GoogleAnalyticsPage() {
               </CardContent>
             </Card>
 
-            {/* =================================
-                Top pages and acquisition
-            ================================= */}
+            {/* Top pages and acquisition */}
 
             <div className="grid gap-6 xl:grid-cols-2">
 
