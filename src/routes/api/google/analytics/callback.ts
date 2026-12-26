@@ -11,7 +11,7 @@ import {
 } from "@/lib/google-search-console/token-encryption.server";
 
 function redirectWithStatus(request: Request, status: string) {
-  const destination = new URL("/", request.url);
+  const destination = new URL("/google-analytics", request.url);
   destination.searchParams.set("ga4", status);
 
   return Response.redirect(destination, 302);
