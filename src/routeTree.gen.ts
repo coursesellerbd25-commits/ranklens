@@ -45,6 +45,10 @@ import { Route as AuthenticatedVerifyNewRouteImport } from './routes/_authentica
 import { Route as AuthenticatedWebsiteAuditNewRouteImport } from './routes/_authenticated/website-audit.new'
 import { Route as AuthenticatedWebsiteAuditsIndexRouteImport } from './routes/_authenticated/website-audits.index'
 import { Route as AuthenticatedWebsiteAuditsAuditIdRouteImport } from './routes/_authenticated/website-audits.$auditId'
+import { Route as ApiGoogleAnalyticsCallbackRouteImport } from './routes/api/google/analytics/callback'
+import { Route as ApiGoogleAnalyticsConnectRouteImport } from './routes/api/google/analytics/connect'
+import { Route as ApiGoogleAnalyticsPropertiesRouteImport } from './routes/api/google/analytics/properties'
+import { Route as ApiGoogleAnalyticsReportsRouteImport } from './routes/api/google/analytics/reports'
 import { Route as ApiGoogleSearchConsoleCallbackRouteImport } from './routes/api/google/search-console/callback'
 import { Route as ApiGoogleSearchConsoleConnectRouteImport } from './routes/api/google/search-console/connect'
 import { Route as ApiGoogleSearchConsolePerformanceRouteImport } from './routes/api/google/search-console/performance'
@@ -240,6 +244,30 @@ const AuthenticatedWebsiteAuditsAuditIdRoute =
     path: '/website-audits/$auditId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiGoogleAnalyticsCallbackRoute =
+  ApiGoogleAnalyticsCallbackRouteImport.update({
+    id: '/api/google/analytics/callback',
+    path: '/api/google/analytics/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiGoogleAnalyticsConnectRoute =
+  ApiGoogleAnalyticsConnectRouteImport.update({
+    id: '/api/google/analytics/connect',
+    path: '/api/google/analytics/connect',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiGoogleAnalyticsPropertiesRoute =
+  ApiGoogleAnalyticsPropertiesRouteImport.update({
+    id: '/api/google/analytics/properties',
+    path: '/api/google/analytics/properties',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiGoogleAnalyticsReportsRoute =
+  ApiGoogleAnalyticsReportsRouteImport.update({
+    id: '/api/google/analytics/reports',
+    path: '/api/google/analytics/reports',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiGoogleSearchConsoleCallbackRoute =
   ApiGoogleSearchConsoleCallbackRouteImport.update({
     id: '/api/google/search-console/callback',
@@ -301,6 +329,10 @@ export interface FileRoutesByFullPath {
   '/audits/': typeof AuthenticatedAuditsIndexRoute
   '/verify/': typeof AuthenticatedVerifyIndexRoute
   '/website-audits/': typeof AuthenticatedWebsiteAuditsIndexRoute
+  '/api/google/analytics/callback': typeof ApiGoogleAnalyticsCallbackRoute
+  '/api/google/analytics/connect': typeof ApiGoogleAnalyticsConnectRoute
+  '/api/google/analytics/properties': typeof ApiGoogleAnalyticsPropertiesRoute
+  '/api/google/analytics/reports': typeof ApiGoogleAnalyticsReportsRoute
   '/api/google/search-console/callback': typeof ApiGoogleSearchConsoleCallbackRoute
   '/api/google/search-console/connect': typeof ApiGoogleSearchConsoleConnectRoute
   '/api/google/search-console/performance': typeof ApiGoogleSearchConsolePerformanceRoute
@@ -341,6 +373,10 @@ export interface FileRoutesByTo {
   '/audits': typeof AuthenticatedAuditsIndexRoute
   '/verify': typeof AuthenticatedVerifyIndexRoute
   '/website-audits': typeof AuthenticatedWebsiteAuditsIndexRoute
+  '/api/google/analytics/callback': typeof ApiGoogleAnalyticsCallbackRoute
+  '/api/google/analytics/connect': typeof ApiGoogleAnalyticsConnectRoute
+  '/api/google/analytics/properties': typeof ApiGoogleAnalyticsPropertiesRoute
+  '/api/google/analytics/reports': typeof ApiGoogleAnalyticsReportsRoute
   '/api/google/search-console/callback': typeof ApiGoogleSearchConsoleCallbackRoute
   '/api/google/search-console/connect': typeof ApiGoogleSearchConsoleConnectRoute
   '/api/google/search-console/performance': typeof ApiGoogleSearchConsolePerformanceRoute
@@ -384,6 +420,10 @@ export interface FileRoutesById {
   '/_authenticated/audits/': typeof AuthenticatedAuditsIndexRoute
   '/_authenticated/verify/': typeof AuthenticatedVerifyIndexRoute
   '/_authenticated/website-audits/': typeof AuthenticatedWebsiteAuditsIndexRoute
+  '/api/google/analytics/callback': typeof ApiGoogleAnalyticsCallbackRoute
+  '/api/google/analytics/connect': typeof ApiGoogleAnalyticsConnectRoute
+  '/api/google/analytics/properties': typeof ApiGoogleAnalyticsPropertiesRoute
+  '/api/google/analytics/reports': typeof ApiGoogleAnalyticsReportsRoute
   '/api/google/search-console/callback': typeof ApiGoogleSearchConsoleCallbackRoute
   '/api/google/search-console/connect': typeof ApiGoogleSearchConsoleConnectRoute
   '/api/google/search-console/performance': typeof ApiGoogleSearchConsolePerformanceRoute
@@ -427,6 +467,10 @@ export interface FileRouteTypes {
     | '/audits/'
     | '/verify/'
     | '/website-audits/'
+    | '/api/google/analytics/callback'
+    | '/api/google/analytics/connect'
+    | '/api/google/analytics/properties'
+    | '/api/google/analytics/reports'
     | '/api/google/search-console/callback'
     | '/api/google/search-console/connect'
     | '/api/google/search-console/performance'
@@ -467,6 +511,10 @@ export interface FileRouteTypes {
     | '/audits'
     | '/verify'
     | '/website-audits'
+    | '/api/google/analytics/callback'
+    | '/api/google/analytics/connect'
+    | '/api/google/analytics/properties'
+    | '/api/google/analytics/reports'
     | '/api/google/search-console/callback'
     | '/api/google/search-console/connect'
     | '/api/google/search-console/performance'
@@ -509,6 +557,10 @@ export interface FileRouteTypes {
     | '/_authenticated/audits/'
     | '/_authenticated/verify/'
     | '/_authenticated/website-audits/'
+    | '/api/google/analytics/callback'
+    | '/api/google/analytics/connect'
+    | '/api/google/analytics/properties'
+    | '/api/google/analytics/reports'
     | '/api/google/search-console/callback'
     | '/api/google/search-console/connect'
     | '/api/google/search-console/performance'
@@ -533,6 +585,10 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   GuidesSlugRoute: typeof GuidesSlugRoute
   GuidesIndexRoute: typeof GuidesIndexRoute
+  ApiGoogleAnalyticsCallbackRoute: typeof ApiGoogleAnalyticsCallbackRoute
+  ApiGoogleAnalyticsConnectRoute: typeof ApiGoogleAnalyticsConnectRoute
+  ApiGoogleAnalyticsPropertiesRoute: typeof ApiGoogleAnalyticsPropertiesRoute
+  ApiGoogleAnalyticsReportsRoute: typeof ApiGoogleAnalyticsReportsRoute
   ApiGoogleSearchConsoleCallbackRoute: typeof ApiGoogleSearchConsoleCallbackRoute
   ApiGoogleSearchConsoleConnectRoute: typeof ApiGoogleSearchConsoleConnectRoute
   ApiGoogleSearchConsolePerformanceRoute: typeof ApiGoogleSearchConsolePerformanceRoute
@@ -793,6 +849,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWebsiteAuditsAuditIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/google/analytics/callback': {
+      id: '/api/google/analytics/callback'
+      path: '/api/google/analytics/callback'
+      fullPath: '/api/google/analytics/callback'
+      preLoaderRoute: typeof ApiGoogleAnalyticsCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/google/analytics/connect': {
+      id: '/api/google/analytics/connect'
+      path: '/api/google/analytics/connect'
+      fullPath: '/api/google/analytics/connect'
+      preLoaderRoute: typeof ApiGoogleAnalyticsConnectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/google/analytics/properties': {
+      id: '/api/google/analytics/properties'
+      path: '/api/google/analytics/properties'
+      fullPath: '/api/google/analytics/properties'
+      preLoaderRoute: typeof ApiGoogleAnalyticsPropertiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/google/analytics/reports': {
+      id: '/api/google/analytics/reports'
+      path: '/api/google/analytics/reports'
+      fullPath: '/api/google/analytics/reports'
+      preLoaderRoute: typeof ApiGoogleAnalyticsReportsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/google/search-console/callback': {
       id: '/api/google/search-console/callback'
       path: '/api/google/search-console/callback'
@@ -900,6 +984,10 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   GuidesSlugRoute: GuidesSlugRoute,
   GuidesIndexRoute: GuidesIndexRoute,
+  ApiGoogleAnalyticsCallbackRoute: ApiGoogleAnalyticsCallbackRoute,
+  ApiGoogleAnalyticsConnectRoute: ApiGoogleAnalyticsConnectRoute,
+  ApiGoogleAnalyticsPropertiesRoute: ApiGoogleAnalyticsPropertiesRoute,
+  ApiGoogleAnalyticsReportsRoute: ApiGoogleAnalyticsReportsRoute,
   ApiGoogleSearchConsoleCallbackRoute: ApiGoogleSearchConsoleCallbackRoute,
   ApiGoogleSearchConsoleConnectRoute: ApiGoogleSearchConsoleConnectRoute,
   ApiGoogleSearchConsolePerformanceRoute:
