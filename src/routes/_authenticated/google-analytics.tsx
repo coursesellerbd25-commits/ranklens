@@ -1,6 +1,6 @@
-
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+
 import {
   CartesianGrid,
   Line,
@@ -10,13 +10,12 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+
 import {
   Activity,
   BarChart3,
   ExternalLink,
-  Globe,
   RefreshCw,
-  Users,
 } from "lucide-react";
 
 import {
@@ -24,20 +23,27 @@ import {
   EmptyState,
   StatCard,
 } from "@/components/app/AppShell";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+
 import { supabase } from "@/integrations/supabase/client";
 
 import type {
   GoogleAnalyticsProperty,
   GoogleAnalyticsReportResponse,
 } from "@/lib/google-analytics/types";
+
+// ==========================================
+// Route configuration
+// ==========================================
 
 export const Route = createFileRoute(
   "/_authenticated/google-analytics"
@@ -50,6 +56,10 @@ export const Route = createFileRoute(
   }),
   component: GoogleAnalyticsPage,
 });
+
+// ==========================================
+// Date and number formatting
+// ==========================================
 
 function formatDate(date: Date): string {
   return date.toISOString().slice(0, 10);
@@ -77,7 +87,11 @@ function formatPercentage(value: number): string {
 }
 
 function formatDuration(value: number): string {
-  const seconds = Math.max(0, Math.floor(Number(value ?? 0)));
+  const seconds = Math.max(
+    0,
+    Math.floor(Number(value ?? 0))
+  );
+
   const minutes = Math.floor(seconds / 60);
   const remainingSeconds = seconds % 60;
 
@@ -87,6 +101,10 @@ function formatDuration(value: number): string {
 function formatChartDate(value: string): string {
   return value.slice(5);
 }
+
+// ==========================================
+// Supabase authentication
+// ==========================================
 
 async function getSessionToken(): Promise<string> {
   const {
@@ -103,6 +121,10 @@ async function getSessionToken(): Promise<string> {
   return session.access_token;
 }
 
+// ==========================================
+// GA4 API request helper
+// ==========================================
+
 async function requestGA4(
   endpoint: "connect" | "properties" | "reports",
   method: "GET" | "POST" = "GET",
@@ -116,7 +138,9 @@ async function requestGA4(
       method,
       headers: {
         Authorization: `Bearer ${accessToken}`,
-        ...(body ? { "Content-Type": "application/json" } : {}),
+        ...(body
+          ? { "Content-Type": "application/json" }
+          : {}),
       },
       body: body ? JSON.stringify(body) : undefined,
       cache: "no-store",
@@ -134,31 +158,55 @@ async function requestGA4(
   return result;
 }
 
+// ==========================================
+// Google Analytics dashboard
+// ==========================================
+
 function GoogleAnalyticsPage() {
-  const defaultRange = getDefaultDateRange();
+  const [defaultRange] = useState(getDefaultDateRange);
 
   const [properties, setProperties] = useState<
     GoogleAnalyticsProperty[]
   >([]);
 
-  const [selectedProperty, setSelectedProperty] = useState("");
+  const [selectedProperty, setSelectedProperty] =
+    useState("");
+
   const [report, setReport] =
     useState<GoogleAnalyticsReportResponse | null>(null);
 
   const [startDate, setStartDate] = useState(
     defaultRange.startDate
   );
+
   const [endDate, setEndDate] = useState(
     defaultRange.endDate
   );
 
-  const [loadingProperties, setLoadingProperties] = useState(false);
-  const [loadingReport, setLoadingReport] = useState(false);
-  const [connecting, setConnecting] = useState(false);
+  const [loadingProperties, setLoadingProperties] =
+    useState(false);
 
-  const [propertiesLoaded, setPropertiesLoaded] = useState(false);
+  const [loadingReport, setLoadingReport] =
+    useState(false);
+
+  const [connecting, setConnecting] =
+    useState(false);
+
+  const [savingProperty, setSavingProperty] =
+    useState(false);
+
+  const [propertiesLoaded, setPropertiesLoaded] =
+    useState(false);
+
+  const [connected, setConnected] =
+    useState(false);
+
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  // ==========================================
+  // Load available properties
+  // ==========================================
 
   async function loadProperties() {
     setLoadingProperties(true);
@@ -172,24 +220,22 @@ function GoogleAnalyticsPage() {
       const availableProperties: GoogleAnalyticsProperty[] =
         data.properties ?? [];
 
+      setConnected(true);
       setProperties(availableProperties);
       setPropertiesLoaded(true);
 
-      if (availableProperties.length) {
-        const savedPropertyId =
-          data.selectedProperty?.propertyId;
+      const savedPropertyId =
+        data.selectedProperty?.propertyId;
 
-        const savedProperty = availableProperties.find(
-          (property) => property.propertyId === savedPropertyId
-        );
+      const savedProperty = availableProperties.find(
+        (property) =>
+          property.propertyId === savedPropertyId
+      );
 
-        setSelectedProperty(
-          savedProperty?.propertyId ??
-            availableProperties[0].propertyId
-        );
-      } else {
-        setSelectedProperty("");
-      }
+      // Restore the property previously saved in Supabase.
+      setSelectedProperty(
+        savedProperty?.propertyId ?? ""
+      );
     } catch (err) {
       setError(
         err instanceof Error
@@ -201,12 +247,75 @@ function GoogleAnalyticsPage() {
     }
   }
 
+  // ==========================================
+  // Save selected GA4 property
+  // ==========================================
+
+  async function saveSelectedProperty(
+    propertyId: string
+  ) {
+    if (!propertyId) return;
+
+    const previousProperty = selectedProperty;
+
+    setSelectedProperty(propertyId);
+    setSavingProperty(true);
+    setError("");
+    setNotice("");
+    setReport(null);
+
+    try {
+      const data = await requestGA4(
+        "properties",
+        "POST",
+        {
+          propertyId,
+        }
+      );
+
+      if (!data.selectedProperty?.propertyId) {
+        throw new Error(
+          "The server did not confirm the saved property."
+        );
+      }
+
+      setSelectedProperty(
+        data.selectedProperty.propertyId
+      );
+
+      setNotice(
+        `GA4 property saved: ${
+          data.selectedProperty.propertyName
+        }`
+      );
+    } catch (err) {
+      // Restore the previous selection if saving fails.
+      setSelectedProperty(previousProperty);
+
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Could not save the selected GA4 property."
+      );
+    } finally {
+      setSavingProperty(false);
+    }
+  }
+
+  // ==========================================
+  // Connect Google account
+  // ==========================================
+
   async function connectGoogle() {
     setConnecting(true);
     setError("");
+    setNotice("");
 
     try {
-      const data = await requestGA4("connect", "POST");
+      const data = await requestGA4(
+        "connect",
+        "POST"
+      );
 
       if (!data.authorizationUrl) {
         throw new Error(
@@ -221,9 +330,14 @@ function GoogleAnalyticsPage() {
           ? err.message
           : "Could not start Google Analytics connection."
       );
+
       setConnecting(false);
     }
   }
+
+  // ==========================================
+  // Generate GA4 report
+  // ==========================================
 
   async function loadReport() {
     if (!selectedProperty) {
@@ -238,14 +352,19 @@ function GoogleAnalyticsPage() {
 
     setLoadingReport(true);
     setError("");
+    setNotice("");
     setReport(null);
 
     try {
-      const data = await requestGA4("reports", "POST", {
-        propertyId: selectedProperty,
-        startDate,
-        endDate,
-      });
+      const data = await requestGA4(
+        "reports",
+        "POST",
+        {
+          propertyId: selectedProperty,
+          startDate,
+          endDate,
+        }
+      );
 
       setReport(data as GoogleAnalyticsReportResponse);
     } catch (err) {
@@ -259,28 +378,46 @@ function GoogleAnalyticsPage() {
     }
   }
 
-  // Handle the OAuth callback status and load properties
-  // automatically after a successful connection.
+  // ==========================================
+  // Handle OAuth callback and restore connection
+  // ==========================================
+
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams(
+      window.location.search
+    );
+
     const status = params.get("ga4");
 
-    if (!status) return;
+    // Automatically load properties on page opening.
+    if (!status) {
+      void loadProperties();
+      return;
+    }
 
     if (status === "connected") {
-      setNotice("Google Analytics connected successfully.");
-      void loadProperties();
+      void loadProperties().then(() => {
+        setNotice(
+          "Google Analytics connected successfully."
+        );
+      });
     } else {
       const messages: Record<string, string> = {
-        error: "Google Analytics connection failed.",
+        error:
+          "Google Analytics connection failed.",
+
         missing_parameters:
           "Google did not return the required authorization details.",
+
         invalid_state:
           "The Google authorization session expired or was already used. Please reconnect.",
+
         token_exchange_failed:
           "Google could not complete the authorization. Please try again.",
+
         refresh_token_missing:
           "Google did not provide a refresh token. Please reconnect and grant access.",
+
         save_failed:
           "Google was connected, but RankLens could not save the connection.",
       };
@@ -291,7 +428,7 @@ function GoogleAnalyticsPage() {
       );
     }
 
-    // Remove the callback status from the visible URL.
+    // Remove OAuth callback parameters from the URL.
     window.history.replaceState(
       {},
       document.title,
@@ -299,8 +436,19 @@ function GoogleAnalyticsPage() {
     );
   }, []);
 
+  // ==========================================
+  // Combined loading state
+  // ==========================================
+
   const busy =
-    loadingProperties || loadingReport || connecting;
+    loadingProperties ||
+    loadingReport ||
+    connecting ||
+    savingProperty;
+
+  // ==========================================
+  // Dashboard UI
+  // ==========================================
 
   return (
     <AppShell
@@ -313,12 +461,21 @@ function GoogleAnalyticsPage() {
           onClick={loadProperties}
           disabled={busy}
         >
-          <RefreshCw className="mr-2 h-4 w-4" />
+          <RefreshCw
+            className={`mr-2 h-4 w-4 ${
+              loadingProperties ? "animate-spin" : ""
+            }`}
+          />
           Refresh
         </Button>
       }
     >
       <div className="space-y-6">
+
+        {/* =====================================
+            Google Analytics connection
+        ===================================== */}
+
         <Card>
           <CardContent className="flex flex-col justify-between gap-4 p-5 md:flex-row md:items-center">
             <div className="flex items-start gap-3">
@@ -332,14 +489,20 @@ function GoogleAnalyticsPage() {
                 </h2>
 
                 <p className="text-sm text-muted-foreground">
-                  Connect your Google account to retrieve real GA4
-                  property data.
+                  Connect your Google account to retrieve
+                  real GA4 property data.
                 </p>
 
-                <div className="mt-2">
+                <div className="mt-2 flex flex-wrap gap-2">
                   <Badge variant="outline">
                     Google Analytics 4 integration
                   </Badge>
+
+                  {connected && (
+                    <Badge variant="secondary">
+                      Connected
+                    </Badge>
+                  )}
                 </div>
               </div>
             </div>
@@ -349,11 +512,20 @@ function GoogleAnalyticsPage() {
               onClick={connectGoogle}
               disabled={busy}
             >
-              {connecting ? "Connecting..." : "Connect Google account"}
+              {connecting
+                ? "Connecting..."
+                : connected
+                  ? "Reconnect Google account"
+                  : "Connect Google account"}
+
               <ExternalLink className="ml-2 h-4 w-4" />
             </Button>
           </CardContent>
         </Card>
+
+        {/* =====================================
+            Success notification
+        ===================================== */}
 
         {notice && (
           <div
@@ -364,6 +536,10 @@ function GoogleAnalyticsPage() {
           </div>
         )}
 
+        {/* =====================================
+            Error notification
+        ===================================== */}
+
         {error && (
           <div
             role="alert"
@@ -373,6 +549,10 @@ function GoogleAnalyticsPage() {
           </div>
         )}
 
+        {/* =====================================
+            GA4 property selection
+        ===================================== */}
+
         <Card>
           <CardHeader>
             <CardTitle className="text-base">
@@ -380,64 +560,99 @@ function GoogleAnalyticsPage() {
             </CardTitle>
           </CardHeader>
 
-          <CardContent className="flex flex-col gap-3 sm:flex-row">
-            <select
-              value={selectedProperty}
-              onChange={(event) => {
-                setSelectedProperty(event.target.value);
-                setReport(null);
-                setError("");
-              }}
-              disabled={busy || !properties.length}
-              className="h-10 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm"
-            >
-              <option value="">
-                {propertiesLoaded
-                  ? "No property selected"
-                  : "Load your GA4 properties"}
-              </option>
-
-              {properties.map((property) => (
-                <option
-                  key={property.propertyId}
-                  value={property.propertyId}
-                >
-                  {property.displayName} — {property.propertyId}
+          <CardContent className="space-y-3">
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <select
+                value={selectedProperty}
+                onChange={(event) => {
+                  void saveSelectedProperty(
+                    event.target.value
+                  );
+                }}
+                disabled={busy || !properties.length}
+                className="h-10 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm"
+              >
+                <option value="" disabled>
+                  {loadingProperties
+                    ? "Loading GA4 properties..."
+                    : "Select a GA4 property"}
                 </option>
-              ))}
-            </select>
 
-            <Button
-              variant="outline"
-              onClick={loadProperties}
-              disabled={busy}
-            >
-              {loadingProperties ? "Loading..." : "Load properties"}
-            </Button>
+                {properties.map((property) => (
+                  <option
+                    key={property.propertyId}
+                    value={property.propertyId}
+                  >
+                    {property.displayName}
+                    {" — "}
+                    {property.propertyId}
+                  </option>
+                ))}
+              </select>
+
+              <Button
+                variant="outline"
+                onClick={loadProperties}
+                disabled={busy}
+              >
+                {loadingProperties
+                  ? "Loading..."
+                  : "Load properties"}
+              </Button>
+            </div>
+
+            {savingProperty && (
+              <p className="text-sm text-muted-foreground">
+                Saving selected property...
+              </p>
+            )}
+
+            {selectedProperty && !savingProperty && (
+              <p className="text-sm text-muted-foreground">
+                Your selected property is saved automatically.
+              </p>
+            )}
+
+            {!selectedProperty &&
+              properties.length > 0 && (
+                <p className="text-sm text-muted-foreground">
+                  Select a property to save it and generate
+                  analytics reports.
+                </p>
+              )}
           </CardContent>
         </Card>
 
-        {propertiesLoaded && properties.length === 0 && (
-          <EmptyState
-            title="No GA4 properties found"
-            description="Make sure your Google account has access to a Google Analytics 4 property."
-            action={
-              <Button
-                variant="outline"
-                onClick={() =>
-                  window.open(
-                    "https://analytics.google.com/",
-                    "_blank",
-                    "noopener,noreferrer"
-                  )
-                }
-              >
-                Open Google Analytics
-                <ExternalLink className="ml-2 h-4 w-4" />
-              </Button>
-            }
-          />
-        )}
+        {/* =====================================
+            No properties found
+        ===================================== */}
+
+        {propertiesLoaded &&
+          properties.length === 0 && (
+            <EmptyState
+              title="No GA4 properties found"
+              description="Make sure your Google account has access to a Google Analytics 4 property."
+              action={
+                <Button
+                  variant="outline"
+                  onClick={() =>
+                    window.open(
+                      "https://analytics.google.com/",
+                      "_blank",
+                      "noopener,noreferrer"
+                    )
+                  }
+                >
+                  Open Google Analytics
+                  <ExternalLink className="ml-2 h-4 w-4" />
+                </Button>
+              }
+            />
+          )}
+
+        {/* =====================================
+            Report date range
+        ===================================== */}
 
         {properties.length > 0 && (
           <Card>
@@ -461,9 +676,11 @@ function GoogleAnalyticsPage() {
                   type="date"
                   value={startDate}
                   max={endDate}
-                  onChange={(event) =>
-                    setStartDate(event.target.value)
-                  }
+                  onChange={(event) => {
+                    setStartDate(event.target.value);
+                    setReport(null);
+                  }}
+                  disabled={busy}
                   className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
                 />
               </div>
@@ -482,9 +699,11 @@ function GoogleAnalyticsPage() {
                   value={endDate}
                   min={startDate}
                   max={formatDate(new Date())}
-                  onChange={(event) =>
-                    setEndDate(event.target.value)
-                  }
+                  onChange={(event) => {
+                    setEndDate(event.target.value);
+                    setReport(null);
+                  }}
+                  disabled={busy}
                   className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
                 />
               </div>
@@ -493,31 +712,43 @@ function GoogleAnalyticsPage() {
                 onClick={loadReport}
                 disabled={!selectedProperty || busy}
               >
-                {loadingReport ? "Loading report..." : "Generate report"}
+                {loadingReport
+                  ? "Loading report..."
+                  : "Generate report"}
               </Button>
             </CardContent>
           </Card>
         )}
 
-        {!propertiesLoaded && !report && (
-          <EmptyState
-            title="Connect your analytics data"
-            description="Load your Google Analytics properties to start viewing website traffic, engagement, and acquisition reports."
-            action={
-              <Button
-                onClick={loadProperties}
-                disabled={busy}
-              >
-                {loadingProperties
-                  ? "Loading..."
-                  : "Load GA4 properties"}
-              </Button>
-            }
-          />
-        )}
+        {/* =====================================
+            Initial empty state
+        ===================================== */}
+
+        {!propertiesLoaded &&
+          !loadingProperties &&
+          !report && (
+            <EmptyState
+              title="Connect your analytics data"
+              description="Load your Google Analytics properties to start viewing website traffic, engagement, and acquisition reports."
+              action={
+                <Button
+                  onClick={loadProperties}
+                  disabled={busy}
+                >
+                  Load GA4 properties
+                </Button>
+              }
+            />
+          )}
+
+        {/* =====================================
+            Analytics report
+        ===================================== */}
 
         {report && (
           <>
+            {/* Report heading */}
+
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="font-display text-xl font-semibold">
@@ -533,36 +764,49 @@ function GoogleAnalyticsPage() {
               </div>
 
               <Badge variant="secondary">
-                {report.dateRange.startDate} –{" "}
+                {report.dateRange.startDate}
+                {" – "}
                 {report.dateRange.endDate}
               </Badge>
             </div>
 
+            {/* Primary metrics */}
+
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <StatCard
                 label="Total users"
-                value={formatNumber(report.overview.totalUsers)}
+                value={formatNumber(
+                  report.overview.totalUsers
+                )}
                 hint="Unique users"
               />
 
               <StatCard
                 label="Sessions"
-                value={formatNumber(report.overview.sessions)}
+                value={formatNumber(
+                  report.overview.sessions
+                )}
                 hint="Website sessions"
               />
 
               <StatCard
                 label="Page views"
-                value={formatNumber(report.overview.pageViews)}
+                value={formatNumber(
+                  report.overview.pageViews
+                )}
                 hint="Total page views"
               />
 
               <StatCard
                 label="Conversions"
-                value={formatNumber(report.overview.conversions)}
+                value={formatNumber(
+                  report.overview.conversions
+                )}
                 hint="Recorded conversions"
               />
             </div>
+
+            {/* Engagement metrics */}
 
             <div className="grid gap-4 sm:grid-cols-2">
               <StatCard
@@ -595,6 +839,10 @@ function GoogleAnalyticsPage() {
                 hint="Days with returned traffic data"
               />
             </div>
+
+            {/* =================================
+                Daily traffic chart
+            ================================= */}
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between">
@@ -680,13 +928,21 @@ function GoogleAnalyticsPage() {
                   </div>
                 ) : (
                   <p className="py-12 text-center text-sm text-muted-foreground">
-                    No daily traffic data is available for this period.
+                    No daily traffic data is available for
+                    this period.
                   </p>
                 )}
               </CardContent>
             </Card>
 
+            {/* =================================
+                Top pages and acquisition
+            ================================= */}
+
             <div className="grid gap-6 xl:grid-cols-2">
+
+              {/* Top pages */}
+
               <Card>
                 <CardHeader>
                   <CardTitle className="text-base">
@@ -703,9 +959,11 @@ function GoogleAnalyticsPage() {
                             <th className="p-3 font-medium">
                               Page path
                             </th>
+
                             <th className="p-3 font-medium">
                               Views
                             </th>
+
                             <th className="p-3 font-medium">
                               Users
                             </th>
@@ -713,22 +971,30 @@ function GoogleAnalyticsPage() {
                         </thead>
 
                         <tbody>
-                          {report.topPages.map((page, index) => (
-                            <tr
-                              key={`${page.pagePath}-${index}`}
-                              className="border-b last:border-0"
-                            >
-                              <td className="max-w-xs break-all p-3 font-medium">
-                                {page.pagePath}
-                              </td>
-                              <td className="p-3 tabular-nums">
-                                {formatNumber(page.pageViews)}
-                              </td>
-                              <td className="p-3 tabular-nums">
-                                {formatNumber(page.users)}
-                              </td>
-                            </tr>
-                          ))}
+                          {report.topPages.map(
+                            (page, index) => (
+                              <tr
+                                key={`${page.pagePath}-${index}`}
+                                className="border-b last:border-0"
+                              >
+                                <td className="max-w-xs break-all p-3 font-medium">
+                                  {page.pagePath}
+                                </td>
+
+                                <td className="p-3 tabular-nums">
+                                  {formatNumber(
+                                    page.pageViews
+                                  )}
+                                </td>
+
+                                <td className="p-3 tabular-nums">
+                                  {formatNumber(
+                                    page.users
+                                  )}
+                                </td>
+                              </tr>
+                            )
+                          )}
                         </tbody>
                       </table>
                     </div>
@@ -739,6 +1005,8 @@ function GoogleAnalyticsPage() {
                   )}
                 </CardContent>
               </Card>
+
+              {/* Traffic acquisition channels */}
 
               <Card>
                 <CardHeader>
@@ -753,13 +1021,16 @@ function GoogleAnalyticsPage() {
                       {report.channels.map((channel) => {
                         const totalSessions =
                           report.channels.reduce(
-                            (sum, item) => sum + item.sessions,
+                            (sum, item) =>
+                              sum + item.sessions,
                             0
                           );
 
                         const percentage =
                           totalSessions > 0
-                            ? (channel.sessions / totalSessions) * 100
+                            ? (channel.sessions /
+                                totalSessions) *
+                              100
                             : 0;
 
                         return (
@@ -773,7 +1044,10 @@ function GoogleAnalyticsPage() {
                               </span>
 
                               <span className="text-muted-foreground tabular-nums">
-                                {formatNumber(channel.sessions)} sessions
+                                {formatNumber(
+                                  channel.sessions
+                                )}{" "}
+                                sessions
                               </span>
                             </div>
 
@@ -804,11 +1078,13 @@ function GoogleAnalyticsPage() {
               </Card>
             </div>
 
+            {/* Reporting disclaimer */}
+
             <p className="text-xs text-muted-foreground">
-              Data is retrieved directly from your connected Google
-              Analytics 4 property. Google reporting thresholds,
-              processing delays, and property configuration may
-              affect the available metrics.
+              Data is retrieved directly from your connected
+              Google Analytics 4 property. Google reporting
+              thresholds, processing delays, and property
+              configuration may affect the available metrics.
             </p>
           </>
         )}
