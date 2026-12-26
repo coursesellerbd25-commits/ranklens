@@ -26,6 +26,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedGoogleAnalyticsRouteImport } from './routes/_authenticated/google-analytics'
 import { Route as AuthenticatedLocationsRouteImport } from './routes/_authenticated/locations'
 import { Route as AuthenticatedSearchConsoleRouteImport } from './routes/_authenticated/search-console'
 import { Route as AuthenticatedSeoOpportunitiesRouteImport } from './routes/_authenticated/seo-opportunities'
@@ -138,6 +139,12 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedGoogleAnalyticsRoute =
+  AuthenticatedGoogleAnalyticsRouteImport.update({
+    id: '/google-analytics',
+    path: '/google-analytics',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedLocationsRoute = AuthenticatedLocationsRouteImport.update({
   id: '/locations',
   path: '/locations',
@@ -310,6 +317,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/google-analytics': typeof AuthenticatedGoogleAnalyticsRoute
   '/locations': typeof AuthenticatedLocationsRoute
   '/search-console': typeof AuthenticatedSearchConsoleRoute
   '/seo-opportunities': typeof AuthenticatedSeoOpportunitiesRoute
@@ -354,6 +362,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/google-analytics': typeof AuthenticatedGoogleAnalyticsRoute
   '/locations': typeof AuthenticatedLocationsRoute
   '/search-console': typeof AuthenticatedSearchConsoleRoute
   '/seo-opportunities': typeof AuthenticatedSeoOpportunitiesRoute
@@ -401,6 +410,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/google-analytics': typeof AuthenticatedGoogleAnalyticsRoute
   '/_authenticated/locations': typeof AuthenticatedLocationsRoute
   '/_authenticated/search-console': typeof AuthenticatedSearchConsoleRoute
   '/_authenticated/seo-opportunities': typeof AuthenticatedSeoOpportunitiesRoute
@@ -448,6 +458,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/admin'
     | '/dashboard'
+    | '/google-analytics'
     | '/locations'
     | '/search-console'
     | '/seo-opportunities'
@@ -492,6 +503,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/dashboard'
+    | '/google-analytics'
     | '/locations'
     | '/search-console'
     | '/seo-opportunities'
@@ -538,6 +550,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/_authenticated/admin'
     | '/_authenticated/dashboard'
+    | '/_authenticated/google-analytics'
     | '/_authenticated/locations'
     | '/_authenticated/search-console'
     | '/_authenticated/seo-opportunities'
@@ -714,6 +727,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/google-analytics': {
+      id: '/_authenticated/google-analytics'
+      path: '/google-analytics'
+      fullPath: '/google-analytics'
+      preLoaderRoute: typeof AuthenticatedGoogleAnalyticsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/locations': {
@@ -928,6 +948,7 @@ const AuthenticatedAdminRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedGoogleAnalyticsRoute: typeof AuthenticatedGoogleAnalyticsRoute
   AuthenticatedLocationsRoute: typeof AuthenticatedLocationsRoute
   AuthenticatedSearchConsoleRoute: typeof AuthenticatedSearchConsoleRoute
   AuthenticatedSeoOpportunitiesRoute: typeof AuthenticatedSeoOpportunitiesRoute
@@ -946,6 +967,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedGoogleAnalyticsRoute: AuthenticatedGoogleAnalyticsRoute,
   AuthenticatedLocationsRoute: AuthenticatedLocationsRoute,
   AuthenticatedSearchConsoleRoute: AuthenticatedSearchConsoleRoute,
   AuthenticatedSeoOpportunitiesRoute: AuthenticatedSeoOpportunitiesRoute,
