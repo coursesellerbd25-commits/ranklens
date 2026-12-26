@@ -1,6 +1,5 @@
-
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   CartesianGrid,
   Line,
@@ -12,8 +11,8 @@ import {
 } from "recharts";
 import {
   BarChart3,
+  CalendarDays,
   ExternalLink,
-  Globe,
   RefreshCw,
   Search,
 } from "lucide-react";
@@ -58,11 +57,42 @@ type Report = {
     startDate: string;
     endDate: string;
   };
-  summary: MetricRow;
+  summary: Omit<MetricRow, "position"> & {
+    position: number | null;
+  };
   topQueries: (MetricRow & { query: string })[];
   topPages: (MetricRow & { page: string })[];
   dailyPerformance: (MetricRow & { date: string })[];
 };
+
+type DatePreset = "7" | "28" | "90" | "180" | "custom";
+
+const DATE_PRESETS: { value: DatePreset; label: string }[] = [
+  { value: "7", label: "Last 7 days" },
+  { value: "28", label: "Last 28 days" },
+  { value: "90", label: "Last 3 months" },
+  { value: "180", label: "Last 6 months" },
+  { value: "custom", label: "Custom range" },
+];
+
+// Match the backend's three-day data delay.
+function getLatestDate(): string {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() - 3);
+  return date.toISOString().slice(0, 10);
+}
+
+function getPresetRange(days: number) {
+  const endDate = new Date(`${getLatestDate()}T00:00:00Z`);
+  const startDate = new Date(endDate);
+
+  startDate.setUTCDate(startDate.getUTCDate() - (days - 1));
+
+  return {
+    startDate: startDate.toISOString().slice(0, 10),
+    endDate: endDate.toISOString().slice(0, 10),
+  };
+}
 
 async function getSessionToken() {
   const {
@@ -71,7 +101,9 @@ async function getSessionToken() {
   } = await supabase.auth.getSession();
 
   if (error || !session) {
-    throw new Error("Your RankLens session has expired. Please sign in again.");
+    throw new Error(
+      "Your RankLens session has expired. Please sign in again.",
+    );
   }
 
   return session.access_token;
@@ -79,27 +111,35 @@ async function getSessionToken() {
 
 async function requestGSC(
   endpoint: "properties" | "performance",
-  siteUrl?: string,
+  options?: {
+    siteUrl: string;
+    startDate: string;
+    endDate: string;
+  },
+  signal?: AbortSignal,
 ) {
   const accessToken = await getSessionToken();
 
   const response = await fetch(
     `/api/google/search-console/${endpoint}`,
     {
-      method: siteUrl ? "POST" : "GET",
+      method: endpoint === "performance" ? "POST" : "GET",
       headers: {
         Authorization: `Bearer ${accessToken}`,
-        ...(siteUrl ? { "Content-Type": "application/json" } : {}),
+        ...(options ? { "Content-Type": "application/json" } : {}),
       },
-      body: siteUrl ? JSON.stringify({ siteUrl }) : undefined,
+      body: options ? JSON.stringify(options) : undefined,
       cache: "no-store",
+      signal,
     },
   );
 
   const result = await response.json();
 
   if (!response.ok || !result.success) {
-    throw new Error(result.error || "Google Search Console request failed.");
+    throw new Error(
+      result.error || "Google Search Console request failed.",
+    );
   }
 
   return result;
@@ -188,68 +228,178 @@ function SearchConsolePage() {
   const [properties, setProperties] = useState<Property[]>([]);
   const [selectedProperty, setSelectedProperty] = useState("");
   const [report, setReport] = useState<Report | null>(null);
+
   const [loadingProperties, setLoadingProperties] = useState(false);
   const [loadingReport, setLoadingReport] = useState(false);
   const [connecting, setConnecting] = useState(false);
-  const [error, setError] = useState("");
   const [propertiesLoaded, setPropertiesLoaded] = useState(false);
+
+  const [propertyError, setPropertyError] = useState("");
+  const [reportError, setReportError] = useState("");
+  const [connectionError, setConnectionError] = useState("");
+
+  const [preset, setPreset] = useState<DatePreset>("28");
+
+  const [customStart, setCustomStart] = useState("");
+  const [customEnd, setCustomEnd] = useState("");
+
+  const [dateRange, setDateRange] = useState(() =>
+    getPresetRange(28),
+  );
+
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [chartMetric, setChartMetric] = useState<
+    "clicks" | "impressions" | "ctr" | "position"
+  >("clicks");
+
+  const latestDate = getLatestDate();
+
+  // Automatically fetch a report when the property or range changes.
+  useEffect(() => {
+    if (!selectedProperty) {
+      setReport(null);
+      setLoadingReport(false);
+      return;
+    }
+
+    const controller = new AbortController();
+
+    async function fetchReport() {
+      setLoadingReport(true);
+      setReportError("");
+      setReport(null);
+
+      try {
+        const data = await requestGSC(
+          "performance",
+          {
+            siteUrl: selectedProperty,
+            startDate: dateRange.startDate,
+            endDate: dateRange.endDate,
+          },
+          controller.signal,
+        );
+
+        if (!controller.signal.aborted) {
+          setReport(data as Report);
+        }
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          setReportError(
+            err instanceof Error
+              ? err.message
+              : "Could not retrieve Search Console data.",
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoadingReport(false);
+        }
+      }
+    }
+
+    void fetchReport();
+
+    return () => controller.abort();
+  }, [
+    selectedProperty,
+    dateRange.startDate,
+    dateRange.endDate,
+    refreshKey,
+  ]);
 
   async function loadProperties() {
     setLoadingProperties(true);
-    setError("");
-    setReport(null);
+    setPropertyError("");
 
     try {
       const data = await requestGSC("properties");
 
-      setProperties(data.properties ?? []);
+      const available: Property[] = (data.properties ?? []).filter(
+        (property: Property) =>
+          property.permissionLevel !== "siteUnverifiedUser",
+      );
+
+      setProperties(available);
       setPropertiesLoaded(true);
 
-      if (data.properties?.length) {
-        const ownerProperty = data.properties.find(
-          (property: Property) =>
-            property.permissionLevel === "siteOwner",
+      setSelectedProperty((current) => {
+        if (available.some((property) => property.siteUrl === current)) {
+          return current;
+        }
+
+        const owner = available.find(
+          (property) => property.permissionLevel === "siteOwner",
         );
 
-        const availableProperty = ownerProperty ?? data.properties[0];
+        return owner?.siteUrl ?? available[0]?.siteUrl ?? "";
+      });
 
-        setSelectedProperty(availableProperty.siteUrl);
-      } else {
-        setSelectedProperty("");
-      }
+      setRefreshKey((key) => key + 1);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Could not load properties.",
+      setPropertyError(
+        err instanceof Error
+          ? err.message
+          : "Could not load properties.",
       );
     } finally {
       setLoadingProperties(false);
     }
   }
 
-  async function loadReport() {
-    if (!selectedProperty) return;
+  function changePreset(value: DatePreset) {
+    setPreset(value);
+    setReportError("");
 
-    setLoadingReport(true);
-    setError("");
-    setReport(null);
-
-    try {
-      const data = await requestGSC("performance", selectedProperty);
-      setReport(data as Report);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Could not retrieve Search Console data.",
-      );
-    } finally {
-      setLoadingReport(false);
+    if (value === "custom") {
+      setCustomStart(dateRange.startDate);
+      setCustomEnd(dateRange.endDate);
+      return;
     }
+
+    setDateRange(getPresetRange(Number(value)));
+  }
+
+  function applyCustomRange() {
+    setReportError("");
+
+    if (!customStart || !customEnd) {
+      setReportError("Select both a start date and an end date.");
+      return;
+    }
+
+    if (customStart > customEnd) {
+      setReportError("Start date must be before or equal to end date.");
+      return;
+    }
+
+    if (customEnd > latestDate) {
+      setReportError(`End date cannot be later than ${latestDate}.`);
+      return;
+    }
+
+    const days =
+      (new Date(`${customEnd}T00:00:00Z`).getTime() -
+        new Date(`${customStart}T00:00:00Z`).getTime()) /
+        86400000 +
+      1;
+
+    if (days > 480) {
+      setReportError("Date range cannot exceed 480 days.");
+      return;
+    }
+
+    setDateRange({
+      startDate: customStart,
+      endDate: customEnd,
+    });
+
+    setRefreshKey((key) => key + 1);
   }
 
   async function connectGoogle() {
     setConnecting(true);
-    setError("");
+    setConnectionError("");
 
     try {
       const accessToken = await getSessionToken();
@@ -267,19 +417,30 @@ function SearchConsolePage() {
       const data = await response.json();
 
       if (!response.ok || !data.authorizationUrl) {
-        throw new Error(data.error || "Could not start Google connection.");
+        throw new Error(
+          data.error || "Could not start Google connection.",
+        );
       }
 
       window.location.assign(data.authorizationUrl);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Google connection failed.",
+      setConnectionError(
+        err instanceof Error
+          ? err.message
+          : "Google connection failed.",
       );
       setConnecting(false);
     }
   }
 
   const busy = loadingProperties || loadingReport || connecting;
+
+  const metricLabels = {
+    clicks: "Clicks",
+    impressions: "Impressions",
+    ctr: "CTR",
+    position: "Average position",
+  };
 
   return (
     <AppShell
@@ -298,6 +459,7 @@ function SearchConsolePage() {
       }
     >
       <div className="space-y-6">
+        {/* Google connection */}
         <Card>
           <CardContent className="flex flex-col justify-between gap-4 p-5 md:flex-row md:items-center">
             <div className="flex items-start gap-3">
@@ -324,24 +486,30 @@ function SearchConsolePage() {
               onClick={connectGoogle}
               disabled={busy}
             >
-              Connect Google account
+              {connecting ? "Connecting..." : "Connect Google account"}
               <ExternalLink className="ml-2 h-4 w-4" />
             </Button>
           </CardContent>
         </Card>
 
-        {error && (
-          <div
-            role="alert"
-            className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
-          >
-            {error}
-          </div>
+        {connectionError && (
+          <p role="alert" className="text-sm text-destructive">
+            {connectionError}
+          </p>
         )}
 
+        {propertyError && (
+          <p role="alert" className="text-sm text-destructive">
+            {propertyError}
+          </p>
+        )}
+
+        {/* Website property */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Website property</CardTitle>
+            <CardTitle className="text-base">
+              Website property
+            </CardTitle>
           </CardHeader>
 
           <CardContent className="flex flex-col gap-3 sm:flex-row">
@@ -349,25 +517,17 @@ function SearchConsolePage() {
               value={selectedProperty}
               onChange={(event) => {
                 setSelectedProperty(event.target.value);
-                setReport(null);
-                setError("");
+                setReportError("");
               }}
-              disabled={busy || !properties.length}
+              disabled={loadingProperties || !properties.length}
               className="h-10 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm"
             >
-              <option value="">
-                {propertiesLoaded
-                  ? "No property selected"
-                  : "Load your Search Console properties"}
-              </option>
+              <option value="">Select a website property</option>
 
               {properties.map((property) => (
                 <option
                   key={property.siteUrl}
                   value={property.siteUrl}
-                  disabled={
-                    property.permissionLevel === "siteUnverifiedUser"
-                  }
                 >
                   {property.siteUrl} ({property.permissionLevel})
                 </option>
@@ -381,20 +541,13 @@ function SearchConsolePage() {
             >
               {loadingProperties ? "Loading..." : "Load properties"}
             </Button>
-
-            <Button
-              onClick={loadReport}
-              disabled={!selectedProperty || busy}
-            >
-              {loadingReport ? "Loading..." : "View performance"}
-            </Button>
           </CardContent>
         </Card>
 
-        {!propertiesLoaded && !report && (
+        {!propertiesLoaded && (
           <EmptyState
             title="Connect your search data"
-            description="Load your Google Search Console properties to start viewing clicks, impressions, search queries and page performance."
+            description="Load your Google Search Console properties to view search performance."
             action={
               <Button onClick={loadProperties} disabled={busy}>
                 {loadingProperties ? "Loading..." : "Load properties"}
@@ -405,7 +558,7 @@ function SearchConsolePage() {
 
         {propertiesLoaded && properties.length === 0 && (
           <EmptyState
-            title="No Search Console properties found"
+            title="No verified properties found"
             description="Add and verify a website in Google Search Console, then refresh your properties."
             action={
               <Button asChild variant="outline">
@@ -422,6 +575,99 @@ function SearchConsolePage() {
           />
         )}
 
+        {/* Date range filters */}
+        {selectedProperty && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <CalendarDays className="h-5 w-5" />
+                Date range
+              </CardTitle>
+            </CardHeader>
+
+            <CardContent className="space-y-4">
+              <div className="flex flex-wrap gap-2">
+                {DATE_PRESETS.map((item) => (
+                  <Button
+                    key={item.value}
+                    size="sm"
+                    variant={
+                      preset === item.value ? "default" : "outline"
+                    }
+                    onClick={() => changePreset(item.value)}
+                  >
+                    {item.label}
+                  </Button>
+                ))}
+              </div>
+
+              {preset === "custom" && (
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                  <label className="flex flex-col gap-1 text-sm">
+                    Start date
+                    <input
+                      type="date"
+                      value={customStart}
+                      max={customEnd || latestDate}
+                      onChange={(event) =>
+                        setCustomStart(event.target.value)
+                      }
+                      className="h-10 rounded-md border border-input bg-background px-3"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1 text-sm">
+                    End date
+                    <input
+                      type="date"
+                      value={customEnd}
+                      min={customStart || undefined}
+                      max={latestDate}
+                      onChange={(event) =>
+                        setCustomEnd(event.target.value)
+                      }
+                      className="h-10 rounded-md border border-input bg-background px-3"
+                    />
+                  </label>
+
+                  <Button onClick={applyCustomRange}>
+                    Apply range
+                  </Button>
+                </div>
+              )}
+
+              <p className="text-sm text-muted-foreground">
+                Selected period: {dateRange.startDate} to{" "}
+                {dateRange.endDate}
+              </p>
+
+              <p className="text-xs text-muted-foreground">
+                The most recent 3 days are excluded to allow Google
+                Search Console data to finalize.
+              </p>
+            </CardContent>
+          </Card>
+        )}
+
+        {reportError && (
+          <div
+            role="alert"
+            className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
+          >
+            {reportError}
+          </div>
+        )}
+
+        {loadingReport && (
+          <Card>
+            <CardContent className="flex items-center justify-center gap-2 p-8 text-sm text-muted-foreground">
+              <RefreshCw className="h-4 w-4 animate-spin" />
+              Loading search performance...
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Performance report */}
         {report && (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -439,6 +685,7 @@ function SearchConsolePage() {
               </Badge>
             </div>
 
+            {/* Summary metrics */}
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <StatCard
                 label="Total clicks"
@@ -465,12 +712,33 @@ function SearchConsolePage() {
               />
             </div>
 
+            {/* Interactive performance chart */}
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle className="text-base">
-                  Organic clicks over time
-                </CardTitle>
-                <BarChart3 className="h-5 w-5 text-muted-foreground" />
+              <CardHeader className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-base">
+                    Performance over time
+                  </CardTitle>
+
+                  <BarChart3 className="h-5 w-5 text-muted-foreground" />
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {(
+                    ["clicks", "impressions", "ctr", "position"] as const
+                  ).map((metric) => (
+                    <Button
+                      key={metric}
+                      size="sm"
+                      variant={
+                        chartMetric === metric ? "default" : "outline"
+                      }
+                      onClick={() => setChartMetric(metric)}
+                    >
+                      {metricLabels[metric]}
+                    </Button>
+                  ))}
+                </div>
               </CardHeader>
 
               <CardContent>
@@ -501,23 +769,35 @@ function SearchConsolePage() {
                         />
 
                         <YAxis
-                          allowDecimals={false}
+                          allowDecimals={
+                            chartMetric === "ctr" ||
+                            chartMetric === "position"
+                          }
                           tick={{ fontSize: 11 }}
-                          width={40}
+                          width={55}
+                          tickFormatter={(value: number) =>
+                            chartMetric === "ctr"
+                              ? formatCTR(value)
+                              : formatNumber(value)
+                          }
                         />
 
                         <Tooltip
                           labelFormatter={(value) => `Date: ${value}`}
                           formatter={(value) => [
-                            formatNumber(Number(value)),
-                            "Clicks",
+                            chartMetric === "ctr"
+                              ? formatCTR(Number(value))
+                              : chartMetric === "position"
+                                ? formatPosition(Number(value))
+                                : formatNumber(Number(value)),
+                            metricLabels[chartMetric],
                           ]}
                         />
 
                         <Line
                           type="monotone"
-                          dataKey="clicks"
-                          name="Clicks"
+                          dataKey={chartMetric}
+                          name={metricLabels[chartMetric]}
                           stroke="hsl(var(--primary))"
                           strokeWidth={2.5}
                           dot={false}
@@ -528,7 +808,7 @@ function SearchConsolePage() {
                   </div>
                 ) : (
                   <p className="py-12 text-center text-sm text-muted-foreground">
-                    No daily click data is available for this period yet.
+                    No daily data is available for this period.
                   </p>
                 )}
               </CardContent>
@@ -548,7 +828,8 @@ function SearchConsolePage() {
 
             <p className="text-xs text-muted-foreground">
               Search Console data may be delayed, anonymized or incomplete.
-              Metrics are supplied by Google and are not estimates from RankLens.
+              Metrics are supplied by Google and are not estimates
+              from RankLens.
             </p>
           </>
         )}
