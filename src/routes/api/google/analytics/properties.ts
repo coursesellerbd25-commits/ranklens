@@ -1,3 +1,4 @@
+
 import { createFileRoute } from "@tanstack/react-router";
 
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
@@ -81,10 +82,12 @@ export const Route = createFileRoute(
           const { clientId, clientSecret } =
             getGoogleAnalyticsOAuthConfig();
 
+          // Decrypt the stored Google refresh token.
           const refreshToken = decryptToken(
             connection.refresh_token_encrypted
           );
 
+          // Refresh the Google access token.
           const tokenResponse = await fetch(
             "https://oauth2.googleapis.com/token",
             {
@@ -105,6 +108,11 @@ export const Route = createFileRoute(
           const tokenData = await tokenResponse.json();
 
           if (!tokenResponse.ok || !tokenData.access_token) {
+            console.error(
+              "GA4 GET token refresh error:",
+              tokenData.error || tokenData.error_description
+            );
+
             return Response.json(
               {
                 error:
@@ -119,6 +127,7 @@ export const Route = createFileRoute(
               Number(tokenData.expires_in || 3600) * 1000
           ).toISOString();
 
+          // Store the refreshed access token.
           const { error: updateError } = await supabaseAdmin
             .from("google_analytics_connections")
             .update({
@@ -135,6 +144,7 @@ export const Route = createFileRoute(
             throw updateError;
           }
 
+          // Retrieve all accessible GA4 properties.
           const properties: {
             propertyId: string;
             displayName: string;
@@ -163,6 +173,11 @@ export const Route = createFileRoute(
             const propertiesData = await propertiesResponse.json();
 
             if (!propertiesResponse.ok) {
+              console.error(
+                "GA4 Admin API error:",
+                propertiesData.error
+              );
+
               return Response.json(
                 {
                   error:
@@ -252,6 +267,7 @@ export const Route = createFileRoute(
             );
           }
 
+          // Retrieve the user's Google Analytics connection.
           const { data: connection, error: connectionError } =
             await supabaseAdmin
               .from("google_analytics_connections")
@@ -284,10 +300,13 @@ export const Route = createFileRoute(
           const { clientId, clientSecret } =
             getGoogleAnalyticsOAuthConfig();
 
-          const refreshToken = decryptRefreshToken(
+          // IMPORTANT:
+          // Use decryptToken, which is already imported above.
+          const refreshToken = decryptToken(
             connection.refresh_token_encrypted
           );
 
+          // Refresh the Google access token.
           const tokenResponse = await fetch(
             "https://oauth2.googleapis.com/token",
             {
@@ -308,16 +327,22 @@ export const Route = createFileRoute(
           const tokenData = await tokenResponse.json();
 
           if (!tokenResponse.ok || !tokenData.access_token) {
+            console.error(
+              "GA4 POST token refresh error:",
+              tokenData.error || tokenData.error_description
+            );
+
             return Response.json(
               {
-                error: "Please reconnect Google Analytics.",
+                error:
+                  "Could not refresh your Google access token. Please reconnect Google Analytics.",
               },
               { status: 401 }
             );
           }
 
           // Verify that the Google account can access
-          // the selected property.
+          // the selected GA4 property.
           const propertyResponse = await fetch(
             `https://analyticsadmin.googleapis.com/v1beta/${propertyId}`,
             {
@@ -330,27 +355,37 @@ export const Route = createFileRoute(
           const propertyData = await propertyResponse.json();
 
           if (!propertyResponse.ok) {
+            console.error(
+              "GA4 property verification error:",
+              propertyData.error
+            );
+
             return Response.json(
               {
                 error:
+                  propertyData.error?.message ||
                   "This Google account cannot access the selected property.",
               },
-              { status: 403 }
+              { status: propertyResponse.status }
             );
           }
 
+          // Save the verified property and refreshed token.
           const { error: saveError } = await supabaseAdmin
             .from("google_analytics_connections")
             .update({
               property_id: propertyData.name,
               property_name: propertyData.displayName,
+
               access_token_encrypted: encryptToken(
                 tokenData.access_token
               ),
+
               token_expires_at: new Date(
                 Date.now() +
                   Number(tokenData.expires_in || 3600) * 1000
               ).toISOString(),
+
               updated_at: new Date().toISOString(),
             })
             .eq("id", connection.id)
@@ -363,6 +398,7 @@ export const Route = createFileRoute(
           return Response.json({
             success: true,
             message: "GA4 property saved successfully.",
+
             selectedProperty: {
               propertyId: propertyData.name,
               propertyName: propertyData.displayName,
