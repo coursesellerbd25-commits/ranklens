@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  Activity,
   BadgeCheck,
   BarChart3,
   Files,
@@ -38,6 +39,7 @@ export function useProfile() {
 const MAIN_NAV = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/search-console", label: "Search Console", icon: Search },
+  { to: "/google-analytics", label: "Google Analytics", icon: Activity },
   { to: "/verify", label: "Verified businesses", icon: BadgeCheck },
   { to: "/seo-opportunities", label: "SEO Opportunities", icon: Lightbulb },
   { to: "/audit/new", label: "New profile audit", icon: FilePlus2 },
