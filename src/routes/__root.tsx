@@ -91,6 +91,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:site_name", content: "RankLens" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "google-site-verification", content: "jBqcdCnhdT_wHqm0eLJEzFyzKvCFwgMmhVTlxQ1Fy4M" }
     ],
     links: [
       { rel: "stylesheet", href: appCss },
