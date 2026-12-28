@@ -122,8 +122,19 @@ export const Route = createFileRoute(
             );
           }
 
-          const propertyId =
-            requestedPropertyId || connection.property_id || "";
+          if (!connection.property_id) {
+            return Response.json(
+              { error: "Select and save a GA4 property first." },
+              { status: 400 }
+            );
+          }
+          if (requestedPropertyId && requestedPropertyId !== connection.property_id) {
+            return Response.json(
+              { error: "Save the selected GA4 property before requesting a report." },
+              { status: 400 }
+            );
+          }
+          const propertyId = connection.property_id;
 
           // Accept either "123456789" or "properties/123456789".
           const normalizedPropertyId = propertyId.replace(
