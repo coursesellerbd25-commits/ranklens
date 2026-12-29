@@ -136,9 +136,9 @@ export const Route = createFileRoute(
             message: "Google Search Console connected successfully.",
           });
         } catch {
-          return Response.json(
-            { error: "Google OAuth callback failed." },
-            { status: 500 }
+          return Response.redirect(
+            new URL("/google-search-console", url.origin),
+            303
           );
         }
       },
